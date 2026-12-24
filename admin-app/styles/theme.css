@@ -1,0 +1,302 @@
+/* admin-app/styles/theme.css */
+
+/* ============================================================================
+   1. DARK MODE VARIANT
+   Enables class-based dark mode via `.dark`.
+   ========================================================================= */
+
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================================
+   2. LIGHT MODE TOKENS
+   Semantic surface, text, border, chart, sidebar, and elevation tokens.
+   ========================================================================= */
+
+:root {
+  /* Surfaces & Text */
+  --background: oklch(0.8611 0.0101 87.4781);
+  --foreground: oklch(0.3569 0.0491 155.2226);
+  --card: oklch(0.946 0.0041 91.4475);
+  --card-foreground: oklch(0.3569 0.0491 155.2226);
+  --popover: oklch(0.9584 0.0029 84.5591);
+  --popover-foreground: oklch(0.3569 0.0491 155.2226);
+
+  /* Brand & Semantic Roles */
+  --primary: oklch(0.3569 0.0491 155.2226);
+  --primary-foreground: oklch(0.9311 0.0112 89.7258);
+  --secondary: oklch(0.3351 0.0102 139.4366);
+  --secondary-foreground: oklch(0.9311 0.0112 89.7258);
+  --muted: oklch(0.8611 0.0101 87.4781);
+  --muted-foreground: oklch(0.4638 0.0396 156.4351);
+  --accent: oklch(0.6974 0.0223 156.5999);
+  --accent-foreground: oklch(0.9311 0.0112 89.7258);
+  --destructive: oklch(0.3513 0.0409 33.015);
+  --destructive-foreground: oklch(0.9851 0 0);
+
+  /* Borders, Inputs & Focus */
+  --border: oklch(0.3569 0.0491 155.2226);
+  --input: oklch(0.9584 0.0029 84.5591);
+  --ring: oklch(0.9859 0.0011 17.178);
+
+  /* Charts */
+  --chart-1: oklch(0.8978 0.1586 95.7864);
+  --chart-2: oklch(0.8063 0.0853 19.9987);
+  --chart-3: oklch(0.6111 0.1696 30.044);
+  --chart-4: oklch(0.4917 0.0748 217.824);
+  --chart-5: oklch(0.3513 0.0409 33.015);
+
+  /* Sidebar */
+  --sidebar: oklch(0.8893 0.0075 80.7199);
+  --sidebar-foreground: oklch(0.3569 0.0491 155.2226);
+  --sidebar-primary: oklch(0.3569 0.0491 155.2226);
+  --sidebar-primary-foreground: oklch(0.9311 0.0112 89.7258);
+  --sidebar-accent: oklch(0.9163 0.0058 84.5672);
+  --sidebar-accent-foreground: oklch(0.3569 0.0491 155.2226);
+  --sidebar-border: oklch(0.3569 0.0491 155.2226);
+  --sidebar-ring: oklch(0.9726 0.0026 106.4485);
+
+  /* Typography & Tracking */
+  --font-serif: JetBrains Mono, ui-monospace, monospace;
+  --font-sans: Uchen, ui-serif, serif;
+  --font-mono: JetBrains Mono, monospace;
+  --tracking-normal: 0.02em;
+
+  /* Application Font Role Mappings (docs/APP-THEME-TOKEN-MAP.md) */
+  --ap-font-body: var(--font-sans);
+  --ap-font-headline: var(--font-display, var(--font-sans));
+  --ap-font-subheading: var(--font-serif);
+  --ap-font-button: var(--font-serif);
+  --ap-font-label: var(--font-mono);
+  --ap-font-eyebrow: var(--font-mono);
+  --ap-font-number: var(--font-mono);
+
+  /* Radius & Spacing */
+  --radius: 0rem;
+  --spacing: 0.25rem;
+  --ap-control-height: calc(var(--spacing) * 9);
+  --ap-control-py: calc(var(--spacing) * 1);
+  --ap-card-radius: var(--radius);
+  --ap-card-padding: calc(var(--spacing) * 6);
+  --ap-card-padding-compact: calc(var(--spacing) * 3);
+  --ap-card-border-width: 1px;
+  --ap-form-column-gap: calc(var(--spacing) * 4);
+  --ap-button-height: calc(var(--spacing) * 9);
+  --ap-button-radius: var(--radius);
+  --ap-input-height: calc(var(--spacing) * 9);
+  --ap-input-radius: var(--radius);
+  --ap-input-padding: calc(var(--spacing) * 3);
+  --ap-input-border-width: 1px;
+
+  /* Shadows */
+  --shadow-x: 0px;
+  --shadow-y: 1px;
+  --shadow-blur: 0px;
+  --shadow-spread: 1px;
+  --shadow-opacity: 0.1;
+  --shadow-color: #000000;
+  --shadow-2xs: 0px 1px 0px 1px hsl(0 0% 0% / 0.05);
+  --shadow-xs: 0px 1px 0px 1px hsl(0 0% 0% / 0.05);
+  --shadow-sm:
+    0px 1px 0px 1px hsl(0 0% 0% / 0.1), 0px 1px 2px 0px hsl(0 0% 0% / 0.1);
+  --shadow:
+    0px 1px 0px 1px hsl(0 0% 0% / 0.1), 0px 1px 2px 0px hsl(0 0% 0% / 0.1);
+  --shadow-md:
+    0px 1px 0px 1px hsl(0 0% 0% / 0.1), 0px 2px 4px 0px hsl(0 0% 0% / 0.1);
+  --shadow-lg:
+    0px 1px 0px 1px hsl(0 0% 0% / 0.1), 0px 4px 6px 0px hsl(0 0% 0% / 0.1);
+  --shadow-xl:
+    0px 1px 0px 1px hsl(0 0% 0% / 0.1), 0px 8px 10px 0px hsl(0 0% 0% / 0.1);
+  --shadow-2xl: 0px 1px 0px 1px hsl(0 0% 0% / 0.25);
+}
+
+/* ============================================================================
+   3. DARK MODE TOKENS
+   Overrides applied when `.dark` is active on an ancestor element.
+   ========================================================================= */
+
+.dark {
+  /* Surfaces & Text */
+  --background: oklch(0.1856 0.0158 157.0563);
+  --foreground: oklch(0.9046 0.0116 84.5801);
+  --card: oklch(0.5084 0.0077 159.8806);
+  --card-foreground: oklch(0.9046 0.0116 84.5801);
+  --popover: oklch(0.2439 0.0194 154.2441);
+  --popover-foreground: oklch(0.9046 0.0116 84.5801);
+
+  /* Brand & Semantic Roles */
+  --primary: oklch(0.6974 0.0223 156.5999);
+  --primary-foreground: oklch(0.1856 0.0158 157.0563);
+  --secondary: oklch(0.2938 0.019 148.1762);
+  --secondary-foreground: oklch(0.9046 0.0116 84.5801);
+  --muted: oklch(0.2589 0.0147 157.7789);
+  --muted-foreground: oklch(0.8213 0.0035 145.5433);
+  --accent: oklch(0.3202 0.0326 156.3369);
+  --accent-foreground: oklch(0.9198 0.0116 84.5797);
+  --destructive: oklch(0.5598 0.1098 33.0129);
+  --destructive-foreground: oklch(0.961 0.0083 91.4834);
+
+  /* Borders, Inputs & Focus */
+  --border: oklch(0.4202 0.0348 155.4452);
+  --input: oklch(0.2439 0.0194 154.2441);
+  --ring: oklch(0.6974 0.0223 156.5999);
+
+  /* Charts */
+  --chart-1: oklch(0.8391 0.1444 95.5135);
+  --chart-2: oklch(0.7602 0.0942 20.2998);
+  --chart-3: oklch(0.6604 0.1548 30.3349);
+  --chart-4: oklch(0.6211 0.0849 217.2652);
+  --chart-5: oklch(0.5396 0.0794 33.3608);
+
+  /* Sidebar */
+  --sidebar: oklch(0.3326 0.0118 160.7044);
+  --sidebar-foreground: oklch(0.9046 0.0116 84.5801);
+  --sidebar-primary: oklch(0.6974 0.0223 156.5999);
+  --sidebar-primary-foreground: oklch(0.1856 0.0158 157.0563);
+  --sidebar-accent: oklch(0.2594 0.0214 153.1814);
+  --sidebar-accent-foreground: oklch(0.9046 0.0116 84.5801);
+  --sidebar-border: oklch(0.3603 0.03 153.943);
+  --sidebar-ring: oklch(0.6974 0.0223 156.5999);
+
+  /* Typography */
+  --font-sans: Uchen, ui-serif, serif;
+  --font-serif: JetBrains Mono, ui-monospace, monospace;
+  --font-mono: JetBrains Mono, monospace;
+
+  /* Radius */
+  --radius: 0rem;
+
+  /* Shadows */
+  --shadow-x: 0px;
+  --shadow-y: 2px;
+  --shadow-blur: 0px;
+  --shadow-spread: 1px;
+  --shadow-opacity: 0.45;
+  --shadow-color: #000000;
+  --shadow-2xs: 0px 2px 0px 1px hsl(0 0% 0% / 0.23);
+  --shadow-xs: 0px 2px 0px 1px hsl(0 0% 0% / 0.23);
+  --shadow-sm:
+    0px 2px 0px 1px hsl(0 0% 0% / 0.45), 0px 1px 2px 0px hsl(0 0% 0% / 0.45);
+  --shadow:
+    0px 2px 0px 1px hsl(0 0% 0% / 0.45), 0px 1px 2px 0px hsl(0 0% 0% / 0.45);
+  --shadow-md:
+    0px 2px 0px 1px hsl(0 0% 0% / 0.45), 0px 2px 4px 0px hsl(0 0% 0% / 0.45);
+  --shadow-lg:
+    0px 2px 0px 1px hsl(0 0% 0% / 0.45), 0px 4px 6px 0px hsl(0 0% 0% / 0.45);
+  --shadow-xl:
+    0px 2px 0px 1px hsl(0 0% 0% / 0.45), 0px 8px 10px 0px hsl(0 0% 0% / 0.45);
+  --shadow-2xl: 0px 2px 0px 1px hsl(0 0% 0% / 1.13);
+}
+
+/* ============================================================================
+   4. TAILWIND THEME MAPPING
+   Exposes semantic tokens as Tailwind v4 utilities.
+   ========================================================================= */
+
+@theme inline {
+  /* Colors */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Charts */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Sidebar */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Typography */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
+
+  /* Radius */
+  --radius-sm: max(0px, calc(var(--radius) - 4px));
+  --radius-md: max(0px, calc(var(--radius) - 2px));
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Shadows */
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow: var(--shadow);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+
+  /* Tracking */
+  --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
+  --tracking-tight: calc(var(--tracking-normal) - 0.025em);
+  --tracking-normal: var(--tracking-normal);
+  --tracking-wide: calc(var(--tracking-normal) + 0.025em);
+  --tracking-wider: calc(var(--tracking-normal) + 0.05em);
+  --tracking-widest: calc(var(--tracking-normal) + 0.1em);
+}
+
+/* ============================================================================
+   5. BASE STYLES
+   Default border, outline, background, and typography behavior.
+   ========================================================================= */
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    letter-spacing: var(--tracking-normal);
+  }
+}
+
+/* Aligned toolbar rows (Page Layout Nav, Item Layout Nav):
+   Force search inputs, dropdowns, icon toggle groups, and buttons to share
+   --ap-control-height first so heights stay identical with or without borders,
+   falling back to component-specific heights (--ap-input-height / --ap-button-height). */
+:is([data-slot="page-layout-toolbar"], [data-slot="item-layout-toolbar"])
+  :is([data-slot="input"], [data-slot="native-select"]) {
+  box-sizing: border-box;
+  height: var(--ap-control-height, var(--ap-input-height, 2.25rem));
+}
+
+:is([data-slot="page-layout-toolbar"], [data-slot="item-layout-toolbar"])
+  :is([data-slot="button"], [data-slot="view-mode-toggle"]) {
+  box-sizing: border-box;
+  height: var(--ap-control-height, var(--ap-button-height, 2.25rem));
+}
+
+:is([data-slot="page-layout-toolbar"], [data-slot="item-layout-toolbar"])
+  [data-slot="view-mode-toggle"]
+  > [data-slot="button"] {
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1 / 1;
+}

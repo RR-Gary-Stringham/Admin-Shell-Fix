@@ -1,0 +1,5 @@
+{
+  "name": "Urban Cowboy — Admin Portal",
+  "description": "Authenticated administration for the Urban Cowboy booking engine.",
+  "requestFramePermissions": []
+}

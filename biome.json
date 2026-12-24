@@ -1,0 +1,99 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+      "ignoreUnknown": true,
+      "includes": [
+        "**",
+        "!**/.next",
+        "!**/dist",
+        "!**/build",
+        "!**/.wrangler",
+        "!**/.source",
+        "!**/.agents",
+        "!**/package-lock.json",
+        "!**/downstream",
+        "!**/research",
+        "!**/styles/docsearch.css",
+        "!**/plans/fumadocs-master-blueprint-expanded.html",
+        "!**/plans/fumadocs-master-blueprint-implementation-plan.md",
+        "!**/public/fonts"
+      ]
+    },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2
+  },
+  "linter": {
+    "enabled": true,
+    "domains": {
+      "next": "recommended",
+      "react": "recommended"
+    },
+    "rules": {
+      "preset": "recommended",
+      "a11y": {
+        "noLabelWithoutControl": "off"
+      },
+      "performance": {
+        "noImgElement": "off"
+      },
+      "style": {
+        "useTemplate": "off"
+      }
+    }
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "**/styles/overrides.css"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noImportantStyles": "off"
+          },
+          "correctness": {
+            "noInvalidDirectionInLinearGradient": "off",
+            "noUnknownProperty": "off"
+          },
+          "style": {
+            "noDescendingSpecificity": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/components/rooms/RoomsEditorPanel.tsx",
+        "**/components/events/OutletsEventsInsightsPanels.tsx",
+        "**/components/themes/ThemesAndTypographyPanel.tsx",
+        "**/components/property/PropertyEditorialPanel.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExplicitAny": "off"
+          }
+        }
+      }
+    }
+  ]
+}

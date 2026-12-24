@@ -1,0 +1,37 @@
+{
+  "name": "urban-cowboy-booking-engine",
+  "private": true,
+  "workspaces": [
+    "admin-app"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=admin-app",
+    "local": "npm run local --workspace=admin-app",    
+    "build": "npm run build --workspace=admin-app",
+    "start": "npm run start --workspace=admin-app",
+    "lint": "npm run lint --workspace=admin-app",
+    "format": "npm run prettier --workspace=admin-app",
+    "typecheck": "npm run typecheck --workspace=admin-app",
+    "lint:check": "npm run lint:check --workspace=admin-app",
+    "lint:summary": "npm run lint:summary --workspace=admin-app",
+    "lint:fix": "npm run lint:fix --workspace=admin-app",
+    "lint:format": "npm run lint:format --workspace=admin-app"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@radix-ui/react-select": "^2.5.1",
+    "@radix-ui/react-slot": "^1.5.1",
+    "@tabler/icons-react": "^3.61.0",
+    "cn": "^0.5.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
+  },
+  "allowScripts": {
+    "core-js@2.6.12": true
+  }
+}

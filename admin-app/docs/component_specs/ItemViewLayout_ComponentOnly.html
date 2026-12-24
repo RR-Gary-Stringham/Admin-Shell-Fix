@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ItemViewLayout — Pure Slot Blueprint</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --ap-bg: #ffffff;
+      --ap-surface: #fafafa;
+      --ap-surface-muted: #f4f4f5;
+      --ap-border: #d4d4d8;
+      --ap-guide-border: #a1a1aa;
+      --ap-text: #18181b;
+      --ap-text-subtle: #71717a;
+      --ap-accent: #18181b;
+      --ap-accent-fg: #ffffff;
+      /* Wireframe-only control colors (not part of the component) */
+      --wf-toggle-inactive: oklch(95.529% 0.00689 88.611);
+      --wf-toggle-active: oklch(74.96% 0.041 214.65);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: var(--ap-bg);
+      color: var(--ap-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    [data-border-intent="guide"] {
+      border: 1px dashed var(--ap-guide-border);
+      background-color: var(--ap-surface);
+    }
+
+    [data-border-intent="guide-strong"] {
+      border: 1.5px dashed #52525b;
+      background-color: var(--ap-bg);
+    }
+
+    [data-border-intent="component"] {
+      border: 1px solid var(--ap-border);
+      background-color: var(--ap-bg);
+    }
+
+    .label {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 10px;
+      line-height: 1.2;
+      font-weight: 500;
+      color: var(--ap-text-subtle);
+      white-space: nowrap;
+    }
+
+    .slot-label {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      line-height: 1.2;
+      font-weight: 500;
+      color: var(--ap-text);
+      background-color: var(--ap-surface-muted);
+      border: 1px solid var(--ap-border);
+      border-radius: 4px;
+      padding: 4px 7px;
+      white-space: nowrap;
+    }
+
+    .slot-label.row {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slot-label.dark {
+      background-color: var(--ap-accent);
+      color: var(--ap-accent-fg);
+      border-color: var(--ap-accent);
+    }
+
+    .slot-meta {
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--ap-text-subtle);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- WIREFRAME CONTROLS (OUTSIDE COMPONENT CONTAINER) -->
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-zinc-400 px-4 py-2.5"
+    style="background-color: var(--wf-toggle-inactive);" aria-label="Wireframe prop controls (not part of component)">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="label" style="color: #52525b;">Prop Controls</span>
+      <span class="label" style="color: #18181b;">ItemViewLayout (admin-app/components/ui/item_view_layout.tsx)</span>
+    </div>
+    <div class="inline-flex items-center gap-1 rounded-md p-0.5"
+      style="border: 1px dashed var(--ap-guide-border); background-color: var(--wf-toggle-inactive);">
+      <button id="dropdownOnBtn" type="button" aria-pressed="true"
+        class="rounded px-2.5 py-1 text-[11px] font-medium transition-colors"
+        style="background-color: var(--wf-toggle-active); color: var(--ap-text);">
+        Dropdown ON (Active in Row 2)
+      </button>
+      <button id="dropdownOffBtn" type="button" aria-pressed="false"
+        class="rounded px-2.5 py-1 text-[11px] font-medium transition-colors"
+        style="background-color: var(--wf-toggle-inactive); color: var(--ap-text);">
+        Dropdown OFF (Active in Row 1)
+      </button>
+    </div>
+  </div>
+
+  <!--
+    ITEM VIEW LAYOUT CONTRACT:
+    Drops into PageLayout's Option 2 (Component Slot) when directoryMode={false}.
+    Active Toggle placement adapts based on whether the Item Dropdown is rendered:
+      - showDropdown={true}  -> Active Toggle sits in Row 2 (between Tabs and Dropdown)
+      - showDropdown={false} -> Active Toggle moves to Row 1 (right-aligned opposite Headline)
+  -->
+  <main class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
+
+    <!-- OUTER CONTAINER: ItemViewLayout -->
+    <div data-border-intent="guide-strong" class="flex flex-col gap-5 rounded-lg p-5 sm:p-6">
+
+      <!-- Context Label -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-zinc-300 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="slot-label row dark">ItemViewLayout</span>
+          <span id="stateBadge" class="label">prop: showDropdown = true</span>
+        </div>
+        <span class="label">Renders inside PageLayout Component Slot</span>
+      </div>
+
+      <!-- ITEM HEADER + NAV CONTAINER (ItemLayoutNav) -->
+      <section data-border-intent="guide" class="flex flex-col gap-4 rounded-md p-4 sm:p-5"
+        aria-label="ItemLayoutNav Container">
+
+        <!-- ROW 1: Subheadline (h2) + Optional Info Tooltip | [Active Toggle when Dropdown OFF] -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div data-border-intent="guide-strong" class="inline-flex items-center gap-2 rounded px-3 py-2">
+              <span class="slot-label row">
+                <span>Headline Container: h2</span>
+                <span class="slot-meta">{item.title} — Alpine Bathing Suite</span>
+              </span>
+            </div>
+            <div data-border-intent="component" class="inline-flex h-7 w-7 items-center justify-center rounded-full"
+              title="InfoTooltip (tooltip.tsx)">
+              <span class="label" style="color: var(--ap-text);">i</span>
+            </div>
+          </div>
+
+          <!-- Active Toggle MOUNT POINT (Row 1 — shown when Dropdown is OFF) -->
+          <div id="activeRow1Mount" class="hidden items-center">
+            <div data-border-intent="component" class="inline-flex min-h-[40px] items-center gap-2.5 rounded-md px-3">
+              <span class="slot-label row">
+                <span>switch.tsx</span>
+                <span class="slot-meta">[Active Toggle]</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 2: Tabs Container | [Active Toggle when Dropdown ON] | [Item Dropdown when ON] -->
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-dashed border-zinc-300 pb-3">
+          <!-- Tabs Container (Borderless Underline Tabs) -->
+          <div class="flex flex-wrap items-center gap-3" role="tablist" aria-label="Item section tabs">
+            <span class="slot-label row dark">
+              <span>tabs.tsx</span>
+              <span class="slot-meta" style="color: #d4d4d8;">[Details]</span>
+            </span>
+            <span class="slot-label row">
+              <span>tabs.tsx</span>
+              <span class="slot-meta">[Photos (7)]</span>
+            </span>
+            <span class="slot-label row">
+              <span>tabs.tsx</span>
+              <span class="slot-meta">[Amenities (14)]</span>
+            </span>
+          </div>
+
+          <!-- Right Group: Active Toggle (Row 2) + Item Dropdown -->
+          <div id="row2RightGroup" class="flex flex-1 flex-wrap items-center justify-between gap-3 sm:justify-end">
+            <!-- Active Toggle MOUNT POINT (Row 2 — shown when Dropdown is ON) -->
+            <div id="activeRow2Mount" class="flex items-center sm:mx-auto">
+              <div data-border-intent="component" class="inline-flex min-h-[40px] items-center gap-2.5 rounded-md px-3">
+                <span class="slot-label row">
+                  <span>switch.tsx</span>
+                  <span class="slot-meta">[Active Toggle]</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Item Dropdown Menu (dropdown-menu.tsx — switches active item below) -->
+            <div id="itemDropdownMount" class="flex items-center">
+              <div data-border-intent="component" class="inline-flex min-h-[40px] items-center gap-2 rounded-md px-3">
+                <span class="slot-label row">
+                  <span>dropdown-menu.tsx</span>
+                  <span class="slot-meta">{items[]} — Switch item ▾</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMPONENT SLOT: Selected Item Form / Editor Body -->
+      <section data-border-intent="guide-strong"
+        class="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-md p-6 text-center"
+        aria-label="Item Form Slot">
+        <span class="slot-label row dark">Component Slot: {renderForm / children}</span>
+        <span class="label">Changes dynamically when an item is selected in dropdown-menu.tsx or when switching tabs</span>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const dropdownOnBtn = document.getElementById("dropdownOnBtn");
+      const dropdownOffBtn = document.getElementById("dropdownOffBtn");
+      const stateBadge = document.getElementById("stateBadge");
+      const activeRow1Mount = document.getElementById("activeRow1Mount");
+      const activeRow2Mount = document.getElementById("activeRow2Mount");
+      const itemDropdownMount = document.getElementById("itemDropdownMount");
+      const row2RightGroup = document.getElementById("row2RightGroup");
+
+      function setDropdownVisible(isVisible) {
+        dropdownOnBtn.setAttribute("aria-pressed", String(isVisible));
+        dropdownOffBtn.setAttribute("aria-pressed", String(!isVisible));
+
+        dropdownOnBtn.style.backgroundColor = isVisible ? "var(--wf-toggle-active)" : "var(--wf-toggle-inactive)";
+        dropdownOffBtn.style.backgroundColor = !isVisible ? "var(--wf-toggle-active)" : "var(--wf-toggle-inactive)";
+
+        stateBadge.textContent = isVisible
+          ? "prop: showDropdown = true"
+          : "prop: showDropdown = false";
+
+        // Toggle placement: Row 2 when dropdown is ON, Row 1 (top-right) when dropdown is OFF
+        activeRow2Mount.classList.toggle("hidden", !isVisible);
+        activeRow2Mount.classList.toggle("flex", isVisible);
+        itemDropdownMount.classList.toggle("hidden", !isVisible);
+        itemDropdownMount.classList.toggle("flex", isVisible);
+        row2RightGroup.classList.toggle("hidden", !isVisible);
+
+        activeRow1Mount.classList.toggle("hidden", isVisible);
+        activeRow1Mount.classList.toggle("flex", !isVisible);
+      }
+
+      dropdownOnBtn.addEventListener("click", () => setDropdownVisible(true));
+      dropdownOffBtn.addEventListener("click", () => setDropdownVisible(false));
+    })();
+  </script>
+</body>
+
+</html>

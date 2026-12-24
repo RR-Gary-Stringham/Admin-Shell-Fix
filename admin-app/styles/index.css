@@ -1,0 +1,12 @@
+/* admin-app/styles/index.css */
+
+/* ============================================================================
+   STYLES ENTRY POINT
+   Loads Tailwind CSS followed by foundation tokens, typography, and theme.
+   ========================================================================= */
+
+@import "tailwindcss";
+
+@import "./colors.css";
+@import "./typography.css";
+@import "./theme.css";

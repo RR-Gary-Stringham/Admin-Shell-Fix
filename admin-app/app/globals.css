@@ -1,0 +1,8 @@
+/* Admin-owned Tailwind v4 design system. */
+@import "../styles/index.css";
+
+/* Generate utilities for legacy React panels and shared controls; do not import guest styles. */
+@source "../../src/dashboard";
+@source "../../src/components";
+@source ".";
+@source "../components";

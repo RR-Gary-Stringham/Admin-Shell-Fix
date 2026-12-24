@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ItemViewLayout — Master-Detail Split Spec</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --ap-bg: #ffffff;
+      --ap-surface: #fafafa;
+      --ap-surface-muted: #f4f4f5;
+      --ap-border: #d4d4d8;
+      --ap-guide-border: #a1a1aa;
+      --ap-text: #18181b;
+      --ap-text-subtle: #71717a;
+      --ap-accent: #18181b;
+      --ap-accent-fg: #ffffff;
+      --ap-sidebar-w: 222px;
+      --ap-sidebar-w-collapsed: 72px;
+      --ap-topbar-h: 56px;
+      /* Wireframe-only control colors (not part of the component) */
+      --wf-toggle-inactive: oklch(95.529% 0.00689 88.611);
+      --wf-toggle-active: oklch(74.96% 0.041 214.65);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: var(--ap-bg);
+      color: var(--ap-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    [data-border-intent="guide"] {
+      border: 1px dashed var(--ap-guide-border);
+      background-color: var(--ap-surface);
+    }
+
+    [data-border-intent="guide-strong"] {
+      border: 1.5px dashed #52525b;
+      background-color: var(--ap-bg);
+    }
+
+    [data-border-intent="component"] {
+      border: 1px solid var(--ap-border);
+      background-color: var(--ap-bg);
+    }
+
+    .label {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 10px;
+      line-height: 1.2;
+      font-weight: 500;
+      color: var(--ap-text-subtle);
+      white-space: nowrap;
+    }
+
+    .slot-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      line-height: 1.2;
+      font-weight: 500;
+      color: var(--ap-text);
+      background-color: var(--ap-surface-muted);
+      border: 1px solid var(--ap-border);
+      border-radius: 4px;
+      padding: 4px 7px;
+      white-space: nowrap;
+    }
+
+    .slot-label.dark {
+      background-color: var(--ap-accent);
+      color: var(--ap-accent-fg);
+      border-color: var(--ap-accent);
+    }
+
+    .slot-meta {
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--ap-text-subtle);
+    }
+
+    /* Two-column AdminShell grid (muted outline only) */
+    .admin-shell {
+      display: grid;
+      grid-template-columns: var(--ap-sidebar-w) minmax(0, 1fr);
+      min-height: calc(100vh - 41px);
+      transition: grid-template-columns 180ms ease;
+    }
+
+    .admin-shell.sidebar-collapsed {
+      grid-template-columns: var(--ap-sidebar-w-collapsed) minmax(0, 1fr);
+    }
+
+    @media (max-width: 850px) {
+      .admin-shell,
+      .admin-shell.sidebar-collapsed {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Active switch control */
+    .wf-switch {
+      position: relative;
+      display: inline-flex;
+      height: 22px;
+      width: 40px;
+      shrink: 0;
+      cursor: pointer;
+      align-items: center;
+      border-radius: 9999px;
+      border: 1px solid var(--ap-accent);
+      background-color: var(--ap-accent);
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .wf-switch[aria-checked="false"] {
+      background-color: var(--ap-surface-muted);
+      border-color: var(--ap-guide-border);
+    }
+
+    .wf-switch-thumb {
+      display: block;
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      transform: translateX(20px);
+      transition: transform 150ms ease;
+    }
+
+    .wf-switch[aria-checked="false"] .wf-switch-thumb {
+      transform: translateX(2px);
+    }
+
+    .item-row {
+      width: 100%;
+      text-align: left;
+      border: 1px dashed var(--ap-guide-border);
+      background-color: var(--ap-bg);
+      color: var(--ap-text);
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .item-row:hover {
+      background-color: var(--ap-surface-muted);
+    }
+
+    .item-row[aria-current="true"] {
+      border: 1px solid var(--ap-accent);
+      background-color: var(--ap-accent);
+      color: var(--ap-accent-fg);
+    }
+
+    .item-row[aria-current="true"] .item-meta,
+    .item-row[aria-current="true"] .item-sub {
+      color: #d4d4d8;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- WIREFRAME PROP CONTROLS (OUTSIDE ALL COMPONENT LAYERS) -->
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-zinc-400 px-4 py-2.5"
+    style="background-color: var(--wf-toggle-inactive);" aria-label="Wireframe prop controls (not part of component)">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="label" style="color: #52525b;">Wireframe Controls</span>
+      <span class="label" style="color: #18181b;">Focused Slot Spec: ItemViewLayout (Outer chrome muted)</span>
+    </div>
+    <div class="inline-flex items-center gap-1 rounded-md p-0.5"
+      style="border: 1px dashed var(--ap-guide-border); background-color: var(--wf-toggle-inactive);">
+      <button id="toggleActivePropOn" type="button" aria-pressed="true"
+        class="rounded px-2.5 py-1 text-[11px] font-medium transition-colors"
+        style="background-color: var(--wf-toggle-active); color: var(--ap-text);">
+        showActiveToggle = true
+      </button>
+      <button id="toggleActivePropOff" type="button" aria-pressed="false"
+        class="rounded px-2.5 py-1 text-[11px] font-medium transition-colors"
+        style="background-color: var(--wf-toggle-inactive); color: var(--ap-text);">
+        showActiveToggle = false
+      </button>
+    </div>
+  </div>
+
+  <!-- MUTED OUTLINE: AdminShell -->
+  <div id="adminShell" class="admin-shell">
+
+    <!-- Muted Sidebar Outline -->
+    <aside data-border-intent="guide" class="flex flex-col justify-between gap-3 border-t-0 border-b-0 border-l-0 p-3 opacity-55">
+      <div class="flex flex-col gap-3">
+        <div data-border-intent="guide" class="rounded-md" style="height: 44px;"></div>
+        <div data-border-intent="guide" class="rounded-md" style="height: 36px;"></div>
+        <div data-border-intent="guide" class="min-h-[260px] flex-1 rounded-md"></div>
+      </div>
+      <div data-border-intent="guide" class="rounded-md" style="height: 40px;"></div>
+    </aside>
+
+    <!-- Right Column -->
+    <div class="flex min-w-0 flex-col">
+
+      <!-- Muted Topbar Outline -->
+      <header data-border-intent="guide"
+        class="sticky top-0 z-20 flex min-h-[var(--ap-topbar-h)] items-center justify-between gap-3 border-t-0 border-r-0 border-l-0 px-4 py-2 opacity-55"
+        style="background-color: var(--ap-bg);">
+        <div data-border-intent="guide" class="rounded-md" style="height: 36px; width: 180px;"></div>
+        <div class="flex items-center gap-2">
+          <div data-border-intent="guide" class="rounded-md" style="height: 36px; width: 180px;"></div>
+          <div data-border-intent="guide" class="h-8 w-8 rounded-full"></div>
+        </div>
+      </header>
+
+      <!-- Main Slot -->
+      <main class="flex flex-1 min-w-0 flex-col p-4 sm:p-6">
+        <div data-border-intent="guide-strong" class="flex flex-1 flex-col gap-5 rounded-lg p-5 sm:p-6">
+
+          <!-- MUTED OUTLINE: PageLayout Header Placeholder (No text/items) -->
+          <div data-border-intent="guide" class="flex flex-col gap-2 rounded-md p-3 opacity-50" aria-hidden="true">
+            <div data-border-intent="guide" class="rounded" style="height: 22px; width: 28%;"></div>
+            <div data-border-intent="guide" class="rounded" style="height: 32px; width: 46%;"></div>
+            <div data-border-intent="guide" class="rounded" style="height: 18px; width: 68%;"></div>
+          </div>
+
+          <!-- MUTED OUTLINE: Previous ItemViewLayout Header Placeholder (No items inside) -->
+          <div data-border-intent="guide" class="flex flex-col gap-2 rounded-md p-3 opacity-45" aria-hidden="true">
+            <div class="flex items-center justify-between gap-3">
+              <div data-border-intent="guide" class="rounded" style="height: 28px; width: 34%;"></div>
+              <div data-border-intent="guide" class="rounded" style="height: 28px; width: 120px;"></div>
+            </div>
+            <div data-border-intent="guide" class="rounded" style="height: 26px; width: 100%;"></div>
+          </div>
+
+          <!-- =========================================================
+               ACTIVE FOCUS: ItemViewLayout (Master-Detail Split Spec)
+               Component: admin-app/components/ui/item_view_layout.tsx
+               ========================================================= -->
+          <section data-border-intent="component"
+            class="flex flex-1 flex-col gap-4 rounded-lg p-4 sm:p-5"
+            aria-label="ItemViewLayout Master-Detail Component">
+
+            <!-- Component Title Row -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-zinc-300 pb-3">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold tracking-tight text-zinc-900">Item View Layout</span>
+                <span data-border-intent="component" class="inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-medium text-zinc-500"
+                  title="Split-pane master-detail container with left item rail, right header, optional Active toggle, and open Form Slot">i</span>
+              </div>
+              <span class="label">admin-app/components/ui/item_view_layout.tsx</span>
+            </div>
+
+            <!-- Two-Column Split Pane -->
+            <div class="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+
+              <!-- LEFT COLUMN: Item List Rail -->
+              <aside data-border-intent="component" class="flex flex-col gap-3 rounded-md p-3" aria-label="Item List Column">
+
+                <!-- Rail Header + Count Badge -->
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-zinc-900">Item List</span>
+                  <span id="itemCountBadge"
+                    class="inline-flex h-5 min-w-[26px] items-center justify-center rounded-full bg-zinc-900 px-2 font-mono text-[10px] font-medium text-white tabular-nums">
+                    {items.length}
+                  </span>
+                </div>
+
+                <!-- Primary Create Action -->
+                <button id="newItemBtn" type="button"
+                  class="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-md bg-zinc-900 px-3 text-xs font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2">
+                  <span class="font-mono text-[11px]">button.tsx [+ New Item]</span>
+                </button>
+
+                <!-- Search / Filter Input -->
+                <div class="relative">
+                  <svg class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input id="filterInput" type="search" placeholder="input.tsx [Filter items]" aria-label="Filter items"
+                    data-border-intent="component"
+                    class="min-h-[36px] w-full rounded-md pl-8 pr-2.5 font-mono text-[11px] text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900" />
+                </div>
+
+                <!-- Clickable Item List Container -->
+                <div id="itemList" class="flex flex-1 flex-col gap-2 overflow-y-auto pt-1" role="list" aria-label="Item Containers"></div>
+              </aside>
+
+              <!-- RIGHT COLUMN: Selected Item Header + Optional Active Toggle + Open Form Slot -->
+              <div data-border-intent="component" class="flex min-w-0 flex-1 flex-col gap-4 rounded-md p-4 sm:p-5">
+
+                <!-- Item Header Row (Headline + Tooltip + Optional Active Toggle) -->
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3.5">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <h2 id="detailHeadline" class="truncate font-mono text-sm font-semibold tracking-tight text-zinc-900">
+                      Headline Container: h2 {item.title}
+                    </h2>
+                    <span data-border-intent="component"
+                      class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-medium text-zinc-500"
+                      title="prop: itemHeaderDescription / InfoTooltip">i</span>
+                  </div>
+
+                  <!-- Optional Active Toggle (prop: showActiveToggle) -->
+                  <div id="activeToggleWrap" class="flex shrink-0 items-center gap-2.5">
+                    <button id="activeSwitch" type="button" role="switch" aria-checked="true" aria-labelledby="activeSwitchLabel"
+                      class="wf-switch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2">
+                      <span class="wf-switch-thumb" aria-hidden="true"></span>
+                    </button>
+                    <span id="activeSwitchLabel" class="font-mono text-[11px] font-medium text-zinc-800">toggle.tsx [isActive]</span>
+                  </div>
+                </div>
+
+                <!-- Open Form Slot -->
+                <div data-border-intent="guide-strong"
+                  class="flex flex-1 min-h-[300px] flex-col items-center justify-center gap-2 rounded-md p-6 text-center"
+                  aria-label="Open Form Component Slot">
+                  <span id="formSlotLabel" class="slot-label dark">Form Slot — {item.title}</span>
+                  <span class="label">prop: renderForm(context) or children</span>
+                </div>
+
+              </div>
+
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const items = [
+        { id: "item-1", title: "Item Container 1", subtitle: "{item.status}", meta: "{item.meta}", active: true },
+        { id: "item-2", title: "Item Container 2", subtitle: "{item.status}", meta: "{item.meta}", active: true },
+        { id: "item-3", title: "Item Container 3", subtitle: "{item.status}", meta: "{item.meta}", active: false },
+        { id: "item-4", title: "Item Container 4", subtitle: "{item.status}", meta: "{item.meta}", active: true },
+      ];
+
+      let selectedId = items[0].id;
+      let query = "";
+      let showActiveToggle = true;
+
+      const itemListEl = document.getElementById("itemList");
+      const itemCountBadge = document.getElementById("itemCountBadge");
+      const filterInput = document.getElementById("filterInput");
+      const newItemBtn = document.getElementById("newItemBtn");
+      const detailHeadline = document.getElementById("detailHeadline");
+      const formSlotLabel = document.getElementById("formSlotLabel");
+      const activeToggleWrap = document.getElementById("activeToggleWrap");
+      const activeSwitch = document.getElementById("activeSwitch");
+      const activeSwitchLabel = document.getElementById("activeSwitchLabel");
+      const toggleActivePropOn = document.getElementById("toggleActivePropOn");
+      const toggleActivePropOff = document.getElementById("toggleActivePropOff");
+
+      function renderDetail() {
+        const selected = items.find((item) => item.id === selectedId) || null;
+        const label = selected ? selected.title : "New Item";
+        detailHeadline.textContent = selected
+          ? `Headline Container: h2 {item.title} — ${label}`
+          : "Headline Container: h2 [New Item]";
+        formSlotLabel.textContent = `Form Slot — ${label}`;
+
+        const isActive = selected ? selected.active : false;
+        activeSwitch.setAttribute("aria-checked", String(isActive));
+        activeSwitchLabel.textContent = isActive
+          ? "toggle.tsx [isActive: true]"
+          : "toggle.tsx [isActive: false]";
+      }
+
+      function renderList() {
+        const q = query.trim().toLowerCase();
+        const filtered = items.filter((item) =>
+          !q ||
+          item.title.toLowerCase().includes(q) ||
+          item.subtitle.toLowerCase().includes(q) ||
+          item.meta.toLowerCase().includes(q)
+        );
+
+        itemCountBadge.textContent = `{items.length}`;
+        itemListEl.innerHTML = "";
+
+        if (filtered.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "rounded-md border border-dashed border-zinc-300 p-4 text-center font-mono text-[10px] text-zinc-500";
+          empty.textContent = "Empty state slot";
+          itemListEl.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("role", "listitem");
+          btn.setAttribute("aria-current", String(item.id === selectedId));
+          btn.className = "item-row flex flex-col gap-1 rounded-md p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900";
+          btn.innerHTML = `
+            <div class="flex w-full items-center justify-between gap-2">
+              <span class="truncate font-mono text-[11px] font-medium">${item.title}</span>
+              <span class="item-meta shrink-0 font-mono text-[10px] text-zinc-500">${item.meta}</span>
+            </div>
+            <span class="item-sub font-mono text-[10px] text-zinc-500">${item.subtitle}</span>
+          `;
+          btn.addEventListener("click", () => {
+            selectedId = item.id;
+            renderList();
+            renderDetail();
+          });
+          itemListEl.appendChild(btn);
+        });
+      }
+
+      function setShowActiveToggle(enabled) {
+        showActiveToggle = enabled;
+        activeToggleWrap.classList.toggle("hidden", !enabled);
+        activeToggleWrap.classList.toggle("flex", enabled);
+        toggleActivePropOn.setAttribute("aria-pressed", String(enabled));
+        toggleActivePropOff.setAttribute("aria-pressed", String(!enabled));
+        toggleActivePropOn.style.backgroundColor = enabled ? "var(--wf-toggle-active)" : "var(--wf-toggle-inactive)";
+        toggleActivePropOff.style.backgroundColor = !enabled ? "var(--wf-toggle-active)" : "var(--wf-toggle-inactive)";
+      }
+
+      filterInput.addEventListener("input", (event) => {
+        query = event.target.value;
+        renderList();
+      });
+
+      activeSwitch.addEventListener("click", () => {
+        const selected = items.find((item) => item.id === selectedId);
+        if (!selected) return;
+        selected.active = !selected.active;
+        renderList();
+        renderDetail();
+      });
+
+      newItemBtn.addEventListener("click", () => {
+        selectedId = null;
+        renderList();
+        renderDetail();
+      });
+
+      toggleActivePropOn.addEventListener("click", () => setShowActiveToggle(true));
+      toggleActivePropOff.addEventListener("click", () => setShowActiveToggle(false));
+
+      renderList();
+      renderDetail();
+    })();
+  </script>
+</body>
+
+</html>

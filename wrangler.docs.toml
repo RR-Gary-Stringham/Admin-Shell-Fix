@@ -1,0 +1,19 @@
+# Legacy static configuration reference; actual deployment uses cloudflare.config.ts mode docs.
+# Static Next.js export, built at the custom-domain root by scripts/deploy-docs.mjs.
+name = "be-docs-urbancowboy"
+compatibility_date = "2025-05-01"
+workers_dev = false
+
+[[routes]]
+pattern = "be-docs.urbancowboy.com/*"
+zone_name = "revrebel.io"
+
+[[routes]]
+pattern = "be-docs.urbancowboy.revrebel.io"
+custom_domain = true
+
+# No Worker script or booking data bindings are needed for exported documentation.
+[assets]
+directory = "./docs-app/out"
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"

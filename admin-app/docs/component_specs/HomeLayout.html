@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdminHome — Pure Slot Blueprint</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --ap-bg: #ffffff;
+      --ap-surface: #fafafa;
+      --ap-surface-muted: #f4f4f5;
+      --ap-border: #d4d4d8;
+      --ap-guide-border: #a1a1aa;
+      --ap-text: #18181b;
+      --ap-text-subtle: #71717a;
+      --ap-accent: #18181b;
+      --ap-accent-fg: #ffffff;
+      /* Wireframe-only control colors (not part of the component) */
+      --wf-toggle-inactive: oklch(95.529% 0.00689 88.611);
+      --wf-toggle-active: oklch(74.96% 0.041 214.65);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: var(--ap-bg);
+      color: var(--ap-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono-tech {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    [data-border-intent="guide"] {
+      border: 1px dashed var(--ap-guide-border);
+      background-color: var(--ap-surface);
+    }
+
+    [data-border-intent="guide-strong"] {
+      border: 1.5px dashed #52525b;
+      background-color: var(--ap-bg);
+    }
+
+    [data-border-intent="component"] {
+      border: 1px solid var(--ap-border);
+      background-color: var(--ap-bg);
+    }
+
+    .label {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 10px;
+      line-height: 1.2;
+      font-weight: 500;
+      color: var(--ap-text-subtle);
+      white-space: nowrap;
+    }
+
+    .slot-label {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      line-height: 1.2;
+      font-weight: 500;
+      color: var(--ap-text);
+      background-color: var(--ap-surface-muted);
+      border: 1px solid var(--ap-border);
+      border-radius: 4px;
+      padding: 4px 7px;
+      white-space: nowrap;
+    }
+
+    .slot-label.row {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slot-label.dark {
+      background-color: var(--ap-accent);
+      color: var(--ap-accent-fg);
+      border-color: var(--ap-accent);
+    }
+
+    .slot-meta {
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--ap-text-subtle);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- WIREFRAME CONTEXT STRIP (OUTSIDE COMPONENT CONTAINER) -->
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-zinc-400 px-4 py-2.5"
+    style="background-color: var(--wf-toggle-inactive);" aria-label="Wireframe route context (not part of component)">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="label" style="color: #52525b;">Route</span>
+      <span class="label" style="color: #18181b;">admin-app/app/page.tsx</span>
+      <span class="slot-label row" style="font-size: 10px; padding: 3px 6px;">NO PageShell / NO Sidebar</span>
+    </div>
+    <span class="label" style="color: #52525b;">Click any CTA or Card ──► enters app/(admin)/[section]/page.tsx (PageShell)</span>
+  </div>
+
+  <!--
+    ADMIN HOME CONTRACT:
+    Component: AdminHome (admin-app/app/page.tsx)
+    Mounted in: admin-app/app/layout.tsx (Root only — outside app/(admin)/layout.tsx)
+    Transitions into PageShell when user navigates to any section link.
+  -->
+  <main class="mx-auto flex min-h-[calc(100vh-41px)] w-full max-w-6xl flex-col gap-12 px-4 py-12 sm:px-6 sm:py-16">
+
+    <!-- 1. HERO HEADER CONTAINER -->
+    <section data-border-intent="guide" class="flex flex-col items-center gap-6 rounded-lg p-6 text-center sm:p-10"
+      aria-label="Hero Header Container">
+      <div class="flex w-full items-center justify-between gap-2">
+        <span class="label">Hero Container</span>
+        <span class="label">Centered Welcome &amp; Primary Actions</span>
+      </div>
+
+      <!-- Heading Container -->
+      <div data-border-intent="guide-strong" class="flex w-full max-w-xl flex-col items-center justify-center gap-2 rounded-md px-6 py-4">
+        <span class="slot-label row dark">
+          <span>Heading Container: h1</span>
+        </span>
+        <span class="slot-label row">
+          <span>Welcome back, {firstName}.</span>
+          <span class="slot-meta">Fallback: "Welcome back."</span>
+        </span>
+      </div>
+
+      <!-- Text Container -->
+      <div data-border-intent="guide" class="flex w-full max-w-lg items-center justify-center rounded-md px-4 py-3">
+        <span class="slot-label row">
+          <span>Text Container: p</span>
+          <span class="slot-meta">{max-w-[60ch] lead copy}</span>
+        </span>
+      </div>
+
+      <!-- Primary & Secondary CTA Buttons -->
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <div data-border-intent="component" class="flex min-h-[44px] items-center rounded-md px-3"
+          style="background-color: var(--ap-accent); border-color: var(--ap-accent);">
+          <span class="slot-label row dark" style="border-color: #3f3f46;">
+            <span>button.tsx</span>
+            <span class="slot-meta" style="color: #d4d4d8;">[Manage collection → /locations]</span>
+          </span>
+        </div>
+
+        <div data-border-intent="component" class="flex min-h-[44px] items-center rounded-md px-3">
+          <span class="slot-label row">
+            <span>button.tsx (outline)</span>
+            <span class="slot-meta">[Booking settings → /settings]</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PRIMARY DOMAIN CARDS (2x2 GRID) -->
+    <section data-border-intent="guide" class="flex flex-col gap-5 rounded-lg p-5 sm:p-6"
+      aria-label="Primary Domain Cards Grid">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="label">Primary Domain Grid</span>
+        <span class="label">grid-cols-1 md:grid-cols-2 gap-6</span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <!-- Card 1: The Collection -->
+        <article data-border-intent="component" class="flex flex-col justify-between gap-5 rounded-xl p-6 sm:p-8">
+          <div class="flex flex-col items-start gap-2.5">
+            <span class="slot-label row dark">h2: The Collection</span>
+            <div data-border-intent="guide" class="w-full rounded px-2.5 py-2">
+              <span class="label">Text Container: Properties, locations &amp; details</span>
+            </div>
+          </div>
+          <div class="flex items-center">
+            <span class="slot-label row">
+              <span>Link</span>
+              <span class="slot-meta">[Explore collection → /locations]</span>
+            </span>
+          </div>
+        </article>
+
+        <!-- Card 2: Stay -->
+        <article data-border-intent="component" class="flex flex-col justify-between gap-5 rounded-xl p-6 sm:p-8">
+          <div class="flex flex-col items-start gap-2.5">
+            <span class="slot-label row dark">h2: Stay</span>
+            <div data-border-intent="guide" class="w-full rounded px-2.5 py-2">
+              <span class="label">Text Container: Rooms, benefits &amp; content</span>
+            </div>
+          </div>
+          <div class="flex items-center">
+            <span class="slot-label row">
+              <span>Link</span>
+              <span class="slot-meta">[Manage stay → /rooms]</span>
+            </span>
+          </div>
+        </article>
+
+        <!-- Card 3: Commercial Engine -->
+        <article data-border-intent="component" class="flex flex-col justify-between gap-5 rounded-xl p-6 sm:p-8">
+          <div class="flex flex-col items-start gap-2.5">
+            <span class="slot-label row dark">h2: Commercial Engine</span>
+            <div data-border-intent="guide" class="w-full rounded px-2.5 py-2">
+              <span class="label">Text Container: Rates, offers &amp; policies</span>
+            </div>
+          </div>
+          <div class="flex items-center">
+            <span class="slot-label row">
+              <span>Link</span>
+              <span class="slot-meta">[Explore commercial → /rates]</span>
+            </span>
+          </div>
+        </article>
+
+        <!-- Card 4: Signals -->
+        <article data-border-intent="component" class="flex flex-col justify-between gap-5 rounded-xl p-6 sm:p-8">
+          <div class="flex flex-col items-start gap-2.5">
+            <span class="slot-label row dark">h2: Signals</span>
+            <div data-border-intent="guide" class="w-full rounded px-2.5 py-2">
+              <span class="label">Text Container: Performance &amp; guest behavior</span>
+            </div>
+          </div>
+          <div class="flex flex-col items-start gap-2">
+            <span class="slot-label row">
+              <span>Link</span>
+              <span class="slot-meta">[Performance Insights → /analytics]</span>
+            </span>
+            <span class="slot-label row">
+              <span>Link</span>
+              <span class="slot-meta">[Guest Behavior → /guest-behavior]</span>
+            </span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. WORKSPACE DIRECTORY (SECONDARY) -->
+    <section data-border-intent="guide-strong"
+      class="flex flex-col items-center justify-center gap-3 rounded-lg p-6 text-center sm:p-8"
+      aria-label="Workspace Directory Container">
+      <div class="flex w-full flex-wrap items-center justify-between gap-2 border-b border-dashed border-zinc-300 pb-3">
+        <span class="label">Secondary Directory Container (Optional)</span>
+        <span class="label">Source: ADMIN_PAGE_GROUPS (@/lib/navigation)</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-2 py-4">
+        <span class="slot-label row dark">BlueprintGroupsGrid</span>
+        <span class="slot-label row">
+          <span>Filtered by</span>
+          <span class="slot-meta">{session.systemRole}</span>
+        </span>
+      </div>
+      <span class="label">Any link selected here navigates into PageShell → app/(admin)/[section]/page.tsx</span>
+    </section>
+
+  </main>
+</body>
+
+</html>

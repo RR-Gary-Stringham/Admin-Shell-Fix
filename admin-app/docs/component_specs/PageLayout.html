@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdminShell + PageLayoutNav — Pure Slot Blueprint</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --ap-bg: #ffffff;
+      --ap-surface: #fafafa;
+      --ap-surface-muted: #f4f4f5;
+      --ap-border: #d4d4d8;
+      --ap-guide-border: #a1a1aa;
+      --ap-text: #18181b;
+      --ap-text-subtle: #71717a;
+      --ap-accent: #18181b;
+      --ap-accent-fg: #ffffff;
+      --ap-sidebar-w: 222px;
+      --ap-sidebar-w-collapsed: 72px;
+      --ap-topbar-h: 56px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: var(--ap-bg);
+      color: var(--ap-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    [data-border-intent="guide"] {
+      border: 1px dashed var(--ap-guide-border);
+      background-color: var(--ap-surface);
+    }
+
+    [data-border-intent="guide-strong"] {
+      border: 1.5px dashed #52525b;
+      background-color: var(--ap-bg);
+    }
+
+    [data-border-intent="component"] {
+      border: 1px solid var(--ap-border);
+      background-color: var(--ap-bg);
+    }
+
+    .label {
+      align-items: flex-start;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 10px;
+      line-height: 1.2;
+      font-weight: 500;
+      color: var(--ap-text-subtle);
+      white-space: nowrap;
+    }
+
+    .slot-label {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      line-height: 1.2;
+      font-weight: 500;
+      color: var(--ap-text);
+      background-color: var(--ap-surface-muted);
+      border: 1px solid var(--ap-border);
+      border-radius: 4px;
+      padding: 4px 7px;
+      white-space: nowrap;
+    }
+
+    .slot-label.row {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slot-label.dark {
+      background-color: var(--ap-accent);
+      color: var(--ap-accent-fg);
+      border-color: var(--ap-accent);
+    }
+
+    .slot-meta {
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--ap-text-subtle);
+    }
+
+    /* Two-column AdminShell grid */
+    .admin-shell {
+      display: grid;
+      grid-template-columns: var(--ap-sidebar-w) minmax(0, 1fr);
+      min-height: 100vh;
+      transition: grid-template-columns 180ms ease;
+    }
+
+    .admin-shell.sidebar-collapsed {
+      grid-template-columns: var(--ap-sidebar-w-collapsed) minmax(0, 1fr);
+    }
+
+    @media (max-width: 850px) {
+      .admin-shell,
+      .admin-shell.sidebar-collapsed {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ADMIN SHELL: app/(admin)/layout.tsx -->
+  <div id="adminShell" class="admin-shell">
+
+    <!-- SIDEBAR RAIL -->
+    <aside data-border-intent="guide" class="flex flex-col justify-between gap-3 p-3 border-t-0 border-l-0 border-b-0">
+      <div class="flex flex-col gap-3">
+        <!-- Brand / Tenant Corner Slot -->
+        <div data-border-intent="guide" class="flex flex-col gap-2 rounded-md p-2.5">
+          <div class="sidebar-full flex flex-col gap-2" style="height: 40px">
+          </div>
+          <div class="sidebar-mini hidden items-center justify-center py-1">
+            <span class="slot-label row">B</span>
+          </div>
+        </div>
+
+        <!-- Collapse Toggle -->
+        <button id="toggleSidebarBtn" type="button" aria-expanded="true" aria-label="Toggle sidebar"
+          data-border-intent="component"
+          class="flex min-h-[36px] items-center justify-center gap-2 rounded-md px-2.5 text-xs font-medium hover:bg-zinc-100">
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <span class="sidebar-full">Collapse</span>
+        </button>
+
+        <!-- Primary Navigation Slot -->
+        <div data-border-intent="guide" class="flex min-h-[260px] flex-1 flex-col items-start justify-start rounded-md p-2.5">
+          <div class="sidebar-full">
+          </div>
+          <div class="sidebar-mini hidden w-full items-center justify-center pt-2">
+            <span class="slot-label row">Nav</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Sign-Out Slot -->
+      <div data-border-intent="guide" class="flex items-center justify-center rounded-md p-2">
+        <div class="sidebar-full flex w-full flex-col items-start">
+          <span class="slot-label w-full" style="height: 40px">
+          </span>
+        </div>
+        <span class="sidebar-mini hidden items-center justify-center label">Exit</span>
+      </div>
+    </aside>
+
+    <!-- RIGHT COLUMN: HEADER + {children} -->
+    <div class="flex min-w-0 flex-col">
+
+      <!-- STICKY TOP HEADER -->
+      <header data-border-intent="guide"
+        class="sticky top-0 z-20 flex min-h-[var(--ap-topbar-h)] flex-wrap items-center justify-between gap-3 border-t-0 border-r-0 border-l-0 px-4 py-2"
+        style="background-color: var(--ap-bg);">
+
+        <!-- Left: Tenant Dropdown -->
+        <div data-border-intent="guide" 
+        class="flex items-center rounded-md px-2 py-1" 
+        style="height: 40px; width: 200px">
+        </div>
+
+        <!-- Right: Location Dropdown + User Avatar -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div data-border-intent="guide" 
+        class="flex items-center rounded-md px-2 py-1" 
+        style="height: 40px; width: 200px">
+          </div>
+ 
+            <div data-border-intent="guide" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+            title="Slot: avatar.tsx {users.initials}">
+            <span class="font-mono-tech text-[10px] text-zinc-600">AV</span>
+          </div>
+
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT SLOT: {children} -> PageLayoutNav -->
+      <main class="flex flex-1 min-w-0 flex-col p-4 sm:p-6">
+        <div data-border-intent="guide-strong"
+          class="flex flex-1 min-h-[calc(100vh-104px)] flex-col gap-5 rounded-lg p-5 sm:p-6">
+
+          <!-- Route Context Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-zinc-300 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="slot-label row dark">PageLayoutNav</span>
+              <span class="label">app/(admin)/[section]/page.tsx</span>
+            </div>
+            <span class="label">Slot: {children}</span>
+          </div>
+
+          <!-- 1. Page Header Slot -->
+          <section data-border-intent="guide" class="flex flex-col gap-3 rounded-md p-4" aria-label="Page Header Slot">
+            <div class="flex items-center justify-between gap-2">
+              <span class="label">Header Slot</span>
+              <span class="label">admin-breadcrumb / h1 / description</span>
+            </div>
+
+            <!-- Breadcrumb -->
+            <div data-border-intent="guide" class="inline-flex w-fit items-center gap-2 rounded px-2.5 py-1.5">
+              <span class="slot-label row">
+                <span>breadcrumb.tsx</span>
+                <span class="slot-meta">{nav.group} / {nav.label}</span>
+              </span>
+            </div>
+
+            <!-- Title + Optional Description -->
+            <div class="flex flex-col gap-2">
+              <div data-border-intent="guide" class="flex w-full max-w-md items-center rounded px-2.5 py-2">
+                <span class="slot-label row">
+                  <span>Heading Slot: h1</span>
+                  <span class="slot-meta">{section.title}</span>
+                </span>
+              </div>
+              <div data-border-intent="guide" class="flex w-full max-w-xl items-center rounded px-2.5 py-1.5">
+                <span class="slot-label row">
+                  <span>Text Slot: p</span>
+                  <span class="slot-meta">{section.description}</span>
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Section Tabs Slot -->
+          <section data-border-intent="guide" class="flex flex-col gap-2 rounded-md p-3" aria-label="Tabs Slot">
+            <div class="flex items-center justify-between gap-2">
+              <span class="label">Tabs Slot (optional — omit for single-section views)</span>
+              <span class="label">.subnav / .admin-tabs</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 border-b border-dashed border-zinc-300 pb-2">
+              <span class="slot-label row dark">
+                <span>tabs.tsx</span>
+                <span class="slot-meta" style="color: #d4d4d8;">[TabsTrigger: Active]</span>
+              </span>
+              <span class="slot-label row">
+                <span>tabs.tsx</span>
+                <span class="slot-meta">[TabsTrigger: Inactive]</span>
+              </span>
+              <span class="slot-label row">
+                <span>tabs.tsx</span>
+                <span class="slot-meta">{tabs.label}</span>
+              </span>
+            </div>
+          </section>
+
+          <!-- 3. Collection Toolbar Slot -->
+          <section data-border-intent="guide" class="flex flex-col gap-2 rounded-md p-3" aria-label="Collection Toolbar Slot">
+            <div class="flex items-center justify-between gap-2">
+              <span class="label">Toolbar Slot</span>
+              <span class="label">.collection-toolbar</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <!-- Flex Search Input -->
+              <div data-border-intent="component"
+                class="flex min-h-[44px] flex-1 min-w-[200px] items-center rounded-md px-3">
+                <span class="slot-label row">
+                  <span>input.tsx</span>
+                  <span class="slot-meta">[SearchInput]</span>
+                </span>
+              </div>
+
+              <!-- Filter Selects -->
+              <div data-border-intent="component" class="flex min-h-[44px] items-center rounded-md px-3">
+                <span class="slot-label row">
+                  <span>select.tsx</span>
+                  <span class="slot-meta">{filter.status}</span>
+                </span>
+              </div>
+              <div data-border-intent="component" class="flex min-h-[44px] items-center rounded-md px-3">
+                <span class="slot-label row">
+                  <span>select.tsx</span>
+                  <span class="slot-meta">{filter.location_id}</span>
+                </span>
+              </div>
+
+              <!-- View Toggle -->
+              <div data-border-intent="component" class="flex min-h-[44px] items-center rounded-md px-2">
+                <span class="slot-label row">
+                  <span>toggle-group.tsx</span>
+                  <span class="slot-meta">[Grid / List]</span>
+                </span>
+              </div>
+
+              <!-- Primary Action: + New -->
+              <div data-border-intent="component" class="flex min-h-[44px] items-center rounded-md px-2"
+                style="background-color: var(--ap-accent); border-color: var(--ap-accent);">
+                <span class="slot-label row dark" style="border-color: #3f3f46;">
+                  <span>button.tsx</span>
+                  <span class="slot-meta" style="color: #d4d4d8;">[+ New Item]</span>
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Directory Content Slot (Grid / List) -->
+          <section data-border-intent="guide-strong"
+            class="flex flex-1 min-h-[240px] flex-col items-center justify-center gap-2 rounded-md p-6 text-center"
+            aria-label="Directory Content Slot">
+            <span class="slot-label row dark">Slot: Directory Grid / List</span>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <span class="slot-label row">
+                <span>collection-grid</span>
+                <span class="slot-meta">{items[]}</span>
+              </span>
+              <span class="label">or</span>
+              <span class="slot-label row">
+                <span>collection-table</span>
+                <span class="slot-meta">{items[]}</span>
+              </span>
+            </div>
+            <span class="label mt-1">Click item or [+ New Item] ──► router.push("/[section]/[itemId]")</span>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const shell = document.getElementById("adminShell");
+      const toggleSidebarBtn = document.getElementById("toggleSidebarBtn");
+
+      toggleSidebarBtn.addEventListener("click", () => {
+        const collapsed = shell.classList.toggle("sidebar-collapsed");
+        toggleSidebarBtn.setAttribute("aria-expanded", String(!collapsed));
+
+        document.querySelectorAll(".sidebar-full").forEach((el) => {
+          el.classList.toggle("hidden", collapsed);
+        });
+        document.querySelectorAll(".sidebar-mini").forEach((el) => {
+          el.classList.toggle("hidden", !collapsed);
+          el.classList.toggle("flex", collapsed);
+        });
+      });
+    })();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,158 @@
+/* admin-app/styles/typography.css */
+
+/* ============================================================================
+   1. FONT FACES
+   Self-hosted font declarations loaded from admin-app/public/fonts.
+   ========================================================================= */
+
+/* Desert Rain */
+@font-face {
+  font-family: "DesertRain";
+  src: url("/fonts/DesertRain/DesertRain-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DesertRain";
+  src: url("/fonts/DesertRain/DesertRain-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DesertRain";
+  src: url("/fonts/DesertRain/DesertRain-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Brothers */
+@font-face {
+  font-family: "Brothers";
+  src: url("/fonts/Brothers/Brothers-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Brothers";
+  src: url("/fonts/Brothers/Brothers-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Brothers";
+  src: url("/fonts/Brothers/Brothers-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Brothers";
+  src: url("/fonts/Brothers/Brothers-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* Uchen */
+@font-face {
+  font-family: "Uchen";
+  src: url("/fonts/Uchen/Uchen-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Uchen";
+  src: url("/fonts/Uchen/Uchen-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Uchen";
+  src: url("/fonts/Uchen/Uchen-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Bianco Sans */
+@font-face {
+  font-family: "Bianco Sans";
+  src: url("/fonts/BiancoSans/BiancoSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bianco Sans";
+  src: url("/fonts/BiancoSans/BiancoSans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Cedarville */
+@font-face {
+  font-family: "Cedarville";
+  src: url("/fonts/Cedarville/Cedarville-Cursive.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Brothers Word Logos */
+@font-face {
+  font-family: "BrothersWordLogos";
+  src: url("/fonts/Brothers/BrothersWordLogos-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Tequila Blanco Squat */
+@font-face {
+  font-family: "Tequila Blanco Squat";
+  src: url("/fonts/TequilaBlancoSquat/TequilaBlancoSquat-Regular.woff2")
+    format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ============================================================================
+   2. TAILWIND TYPOGRAPHY THEME
+   Exposes semantic font family roles as Tailwind v4 utilities.
+   ========================================================================= */
+
+@theme {
+  /* Display & Body */
+  --font-body: "Uchen", Georgia, serif;
+  --font-headline: "DesertRain", Georgia, serif;
+  --font-heading: "DesertRain", Georgia, serif;
+  --font-subheading: "Brothers", "League Spartan", sans-serif;
+
+  /* UI & Metadata */
+  --font-button: "Brothers", "Rockwell", "Clarendon", Georgia, serif;
+  --font-label: "Brothers", "League Spartan", sans-serif;
+  --font-eyebrow: "Bianco Sans", "League Spartan", sans-serif;
+  --font-number: "Bianco Sans", "League Spartan", sans-serif;
+
+  /* Editorial & Accents */
+  --font-blockquote: "Cedarville", cursive;
+  --font-emoji: "Noto Emoji", sans-serif;
+  --font-accent: "Tequila Blanco Squat", sans-serif;
+}

@@ -1,0 +1,13 @@
+# Local nonsecret values for the Admin Portal's Cloudflare Worker binding.
+#
+# NOTE: ADMIN_LOCAL_PREVIEW is deliberately NOT read from this file. The Admin
+# Portal reads it from the shell environment when Vite starts (see
+# admin-app/cloudflare.config.ts). The root `pnpm run admin:dev` script exports
+# it for you. If you start Vite directly, export it in the shell:
+#
+#   ADMIN_LOCAL_PREVIEW=1 pnpm exec vite dev --port 5174 --strictPort
+#
+# To exercise the real Cloudflare Access path locally, run the workspace dev
+# script instead, which does not set the flag:
+#
+#   pnpm --filter admin-app run dev
