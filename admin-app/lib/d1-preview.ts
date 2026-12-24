@@ -330,10 +330,14 @@ export async function handleD1PreviewRequest(
 
   const iconMatch = pathname.match(/^\/api\/icons\/([a-zA-Z0-9_-]+)\.svg$/);
   if (iconMatch && UUID_RE.test(iconMatch[1])) {
-    const rows = await d1Select(
-      "SELECT svg_content FROM icons WHERE tenant_id = ? AND id = ?",
-      [TENANT_ID, iconMatch[1]],
-    );
+    const rows = TENANT_ID
+      ? await d1Select(
+          "SELECT svg_content FROM icons WHERE tenant_id = ? AND id = ?",
+          [TENANT_ID, iconMatch[1]],
+        )
+      : await d1Select("SELECT svg_content FROM icons WHERE id = ? LIMIT 1", [
+          iconMatch[1],
+        ]);
     if (!rows) return new Response(null, { status: 503 });
     const svg = optStr(rows[0]?.svg_content);
     if (!svg) return new Response(null, { status: 404 });
@@ -544,6 +548,146 @@ export async function handleD1PreviewRequest(
     });
   }
 
+  const roomSubMatch = pathname.match(
+    /^\/api\/admin\/rooms\/([^/]+)\/(photos|hotspots|amenities)$/,
+  );
+  if (roomSubMatch) {
+    const id = decodeURIComponent(roomSubMatch[1]);
+    const sub = roomSubMatch[2];
+    const rooms = await d1Select(
+      "SELECT id, name FROM room_types WHERE id = ? LIMIT 1",
+      [id],
+    );
+    if (!rooms?.length) return null;
+    const room = rooms[0];
+
+    if (sub === "photos") {
+      const placements = await d1Select(
+        "SELECT mp.id, mp.media_asset_id, mp.placement_type, mp.display_order, mp.alt_text_override, mp.caption_override, ma.squarespace_url, ma.original_filename, ma.alt_text FROM media_placements mp LEFT JOIN media_assets ma ON ma.id = mp.media_asset_id WHERE mp.target_table = 'room_types' AND mp.target_id = ? ORDER BY mp.display_order ASC",
+        [id],
+      );
+      return json({
+        items: (placements ?? []).map((p, idx) => {
+          const pId = str(p.id);
+          const mId = str(p.media_asset_id);
+          return {
+            id: pId,
+            placementId: pId,
+            mediaAssetId: mId,
+            sourceUrl: optStr(p.squarespace_url),
+            url: optStr(p.squarespace_url),
+            filename: optStr(p.original_filename) ?? mId,
+            altText:
+              optStr(p.alt_text_override) ??
+              optStr(p.alt_text) ??
+              optStr(p.original_filename) ??
+              str(room.name),
+            caption: optStr(p.caption_override),
+            excluded: false,
+            currentVersionId: mId || null,
+            displayOrder: num(p.display_order, idx),
+          };
+        }),
+      });
+    }
+
+    if (sub === "amenities") {
+      const assigned = await d1Select(
+        "SELECT af.id, af.name, af.short_name, af.category_id, rta.display_order, rta.excluded FROM room_type_amenities rta JOIN amenities_features af ON af.id = rta.amenity_id WHERE rta.room_type_id = ? ORDER BY rta.display_order ASC, af.name ASC",
+        [id],
+      );
+      return json({
+        roomId: id,
+        roomName: str(room.name),
+        items: (assigned ?? []).map((a, idx) => ({
+          amenityId: str(a.id),
+          name: str(a.name),
+          shortName: optStr(a.short_name),
+          displayOrder: num(a.display_order, idx),
+          sortOrder: num(a.display_order, idx),
+          excluded: boolFlag(a.excluded),
+          highlight: false,
+          featured: false,
+        })),
+        itemId: null,
+        status: null,
+        hasUnpublishedDraft: false,
+        workingRevisionId: null,
+        revisions: [],
+        draft: null,
+      });
+    }
+
+    // sub === "hotspots"
+    const [placements, roomAmenities, fallbackAmenities] = await Promise.all([
+      d1Select(
+        "SELECT id, media_asset_id FROM media_placements WHERE target_table = 'room_types' AND target_id = ? ORDER BY display_order ASC",
+        [id],
+      ),
+      d1Select(
+        "SELECT af.id, af.name FROM room_type_amenities rta JOIN amenities_features af ON af.id = rta.amenity_id WHERE rta.room_type_id = ? AND COALESCE(rta.excluded, 0) = 0 ORDER BY rta.display_order ASC, af.name ASC",
+        [id],
+      ),
+      d1Select(
+        "SELECT id, name FROM amenities_features WHERE lower(category_id) = 'rooms' ORDER BY sort_order ASC, name ASC",
+      ),
+    ]);
+    const placementIds = (placements ?? [])
+      .map((p) => str(p.id))
+      .filter(Boolean);
+    const hotspotRows =
+      placementIds.length > 0
+        ? await d1Select(
+            `SELECT * FROM photo_hotspot_mappings WHERE placement_id IN (${placementIds.map(() => "?").join(", ")}) ORDER BY display_order ASC, created_at ASC`,
+            placementIds,
+          )
+        : [];
+    const eligibleAmenities =
+      roomAmenities && roomAmenities.length > 0
+        ? roomAmenities
+        : (fallbackAmenities ?? []);
+    return json({
+      roomId: id,
+      items: (hotspotRows ?? []).map((h, idx) => {
+        const rawX = Number(h.source_x ?? 0.5);
+        const rawY = Number(h.source_y ?? 0.5);
+        const sourceX = Number.isFinite(rawX)
+          ? rawX > 1
+            ? rawX / 100
+            : rawX
+          : 0.5;
+        const sourceY = Number.isFinite(rawY)
+          ? rawY > 1
+            ? rawY / 100
+            : rawY
+          : 0.5;
+        const rawReview = optStr(h.review_state);
+        const reviewState =
+          rawReview === "pending" || rawReview === "approved"
+            ? rawReview
+            : "none";
+        return {
+          id: str(h.id),
+          mediaAssetId: str(h.media_asset_id),
+          placementId: optStr(h.placement_id),
+          amenityId: str(h.amenity_id),
+          sourceX,
+          sourceY,
+          sourceVersionId: str(h.source_version_id || h.media_asset_id),
+          displayOrder: num(h.display_order, idx),
+          status: optStr(h.status) === "published" ? "published" : "draft",
+          reviewState,
+          reviewReason: optStr(h.review_reason),
+          latestRevisionId: optStr(h.latest_revision_id),
+        };
+      }),
+      amenities: eligibleAmenities.map((a) => ({
+        id: str(a.id),
+        name: str(a.name),
+      })),
+    });
+  }
+
   const roomDetailMatch = pathname.match(/^\/api\/admin\/rooms\/([^/]+)$/);
   if (roomDetailMatch) {
     const id = decodeURIComponent(roomDetailMatch[1]);
@@ -676,7 +820,7 @@ export async function handleD1PreviewRequest(
   }
 
   const propEditorMatch = pathname.match(
-    /^\/api\/admin\/Location-editor\/(locations|buildings)\/([^/]+)$/,
+    /^\/api\/admin\/property-editor\/(locations|buildings)\/([^/]+)$/,
   );
   if (propEditorMatch) {
     const [, entity, rawId] = propEditorMatch;
@@ -811,22 +955,107 @@ export async function handleD1PreviewRequest(
   }
 
   if (pathname === "/api/admin/icons") {
-    const rows = await d1Select(
-      "SELECT id, name, slug, category, status, is_global, view_box, created_at, updated_at FROM icons ORDER BY name ASC",
-    );
+    const categoryFilter = (url.searchParams.get("category") ?? "")
+      .trim()
+      .toLowerCase();
+    const statusFilter = (url.searchParams.get("status") ?? "")
+      .trim()
+      .toLowerCase();
+    const whereClauses: string[] = [];
+    const params: Array<string | number | null> = [];
+    if (categoryFilter && categoryFilter !== "all") {
+      whereClauses.push("lower(category) = ?");
+      params.push(categoryFilter);
+    }
+    if (statusFilter && statusFilter !== "all") {
+      whereClauses.push("lower(COALESCE(status, 'active')) = ?");
+      params.push(statusFilter);
+    }
+    const whereSql = whereClauses.length
+      ? `WHERE ${whereClauses.join(" AND ")}`
+      : "";
+    const [rows, categoryRows, iconLocationRows, amenityIconRows] =
+      await Promise.all([
+        d1Select(
+          `SELECT id, name, slug, category, status, is_global, view_box, svg_hash, linked_ids, created_at, updated_at FROM icons ${whereSql} ORDER BY name ASC`,
+          params,
+        ),
+        d1Select(
+          "SELECT DISTINCT category FROM icons WHERE category IS NOT NULL AND trim(category) != '' ORDER BY category ASC",
+        ),
+        d1Select("SELECT icon_id, location_id FROM icon_locations"),
+        d1Select(
+          "SELECT id, icon_id FROM amenities_features WHERE icon_id IS NOT NULL AND trim(icon_id) != ''",
+        ),
+      ]);
     if (!rows) return null;
-    const categories = [
-      ...new Set(
-        rows
-          .map((r) => optStr(r.category))
-          .filter((c): c is string => Boolean(c)),
-      ),
-    ];
+
+    const locationsByIcon = new Map<string, string[]>();
+    for (const row of iconLocationRows ?? []) {
+      const iconId = optStr(row.icon_id);
+      const locId = optStr(row.location_id);
+      if (!iconId || !locId) continue;
+      const list = locationsByIcon.get(iconId) ?? [];
+      if (!list.includes(locId)) list.push(locId);
+      locationsByIcon.set(iconId, list);
+    }
+
+    const amenityIdsByIcon = new Map<string, string[]>();
+    for (const row of amenityIconRows ?? []) {
+      const iconId = optStr(row.icon_id);
+      const amenityId = optStr(row.id);
+      if (!iconId || !amenityId) continue;
+      const list = amenityIdsByIcon.get(iconId) ?? [];
+      if (!list.includes(amenityId)) list.push(amenityId);
+      amenityIdsByIcon.set(iconId, list);
+    }
+
+    const formatCategoryName = (code: string) =>
+      code
+        .split(/[_-]+/)
+        .filter(Boolean)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(" ");
+
+    const rawCategories = (categoryRows ?? rows)
+      .map((r) => optStr(r.category))
+      .filter((c): c is string => Boolean(c));
+    const uniqueCategories = [...new Set(rawCategories)];
+    const categories = uniqueCategories.map((code) => ({
+      id: code,
+      code,
+      name: formatCategoryName(code),
+    }));
+
     return json({
-      items: rows.map((r) => ({
-        ...r,
-        image_url: `/api/icons/${str(r.id)}.svg`,
-      })),
+      items: rows.map((r) => {
+        const iconId = str(r.id);
+        const parsedLinked = safeParseJson(r.linked_ids);
+        const linkedIds: Record<string, string[]> =
+          parsedLinked &&
+          typeof parsedLinked === "object" &&
+          !Array.isArray(parsedLinked)
+            ? { ...(parsedLinked as Record<string, string[]>) }
+            : {};
+        const amenityIds = amenityIdsByIcon.get(iconId);
+        if (amenityIds?.length) {
+          const existing = Array.isArray(linkedIds.amenities_features)
+            ? linkedIds.amenities_features
+            : [];
+          linkedIds.amenities_features = [
+            ...new Set([...existing, ...amenityIds]),
+          ];
+        }
+        return {
+          ...r,
+          status: optStr(r.status) ?? "active",
+          is_global: boolFlag(r.is_global) ? 1 : 0,
+          svg_hash: optStr(r.svg_hash) ?? str(r.updated_at || iconId),
+          locationIds: locationsByIcon.get(iconId) ?? [],
+          linked_ids: linkedIds,
+          image_url: `/api/icons/${iconId}.svg`,
+        };
+      }),
       categories,
       total: rows.length,
     });
@@ -837,55 +1066,149 @@ export async function handleD1PreviewRequest(
       Math.max(Number(url.searchParams.get("limit") ?? 100) || 100, 1),
       250,
     );
-    const rows = await d1Select(
-      "SELECT id, location_id, kind, original_filename, squarespace_asset_id, squarespace_url, width, height, alt_text, created_at, updated_at FROM media_assets ORDER BY updated_at DESC, created_at DESC LIMIT ?",
-      [limitParam],
-    );
+    const cursorRaw = Number(url.searchParams.get("cursor") ?? 0);
+    const offset =
+      Number.isFinite(cursorRaw) && cursorRaw > 0 ? Math.floor(cursorRaw) : 0;
+    const statusFilter = (url.searchParams.get("status") ?? "all")
+      .trim()
+      .toLowerCase();
+    if (statusFilter === "retired") {
+      return json({ items: [], nextCursor: null, hasMore: false });
+    }
+
+    const whereClauses: string[] = [];
+    const params: Array<string | number | null> = [];
+    const locationFilter =
+      locParam && locParam !== "all" && locParam !== "portfolio"
+        ? locParam
+        : null;
+    if (locationFilter) {
+      whereClauses.push(
+        "(location_id = ? OR location_id IN (SELECT id FROM locations WHERE slug = ?))",
+      );
+      params.push(locationFilter, locationFilter);
+    }
+    const kindFilter = (url.searchParams.get("kind") ?? "all")
+      .trim()
+      .toLowerCase();
+    if (kindFilter && kindFilter !== "all") {
+      whereClauses.push("lower(kind) = ?");
+      params.push(kindFilter);
+    }
+    const qFilter = (url.searchParams.get("q") ?? "").trim().toLowerCase();
+    if (qFilter) {
+      const like = `%${qFilter}%`;
+      whereClauses.push(
+        "(lower(COALESCE(original_filename, '')) LIKE ? OR lower(COALESCE(alt_text, '')) LIKE ? OR lower(COALESCE(squarespace_url, '')) LIKE ? OR lower(id) LIKE ?)",
+      );
+      params.push(like, like, like, like);
+    }
+
+    const whereSql = whereClauses.length
+      ? `WHERE ${whereClauses.join(" AND ")}`
+      : "";
+    const [rows, placementCounts] = await Promise.all([
+      d1Select(
+        `SELECT id, location_id, kind, original_filename, squarespace_asset_id, squarespace_url, width, height, alt_text, created_at, updated_at FROM media_assets ${whereSql} ORDER BY CASE WHEN squarespace_url IS NOT NULL AND trim(squarespace_url) != '' THEN 0 ELSE 1 END ASC, updated_at DESC, created_at DESC, id ASC LIMIT ? OFFSET ?`,
+        [...params, limitParam + 1, offset],
+      ),
+      d1Select(
+        "SELECT media_asset_id, COUNT(*) AS cnt FROM media_placements GROUP BY media_asset_id",
+      ),
+    ]);
     if (!rows) return null;
+    const countByAsset = new Map<string, number>();
+    for (const pc of placementCounts ?? []) {
+      const assetId = optStr(pc.media_asset_id);
+      if (assetId) countByAsset.set(assetId, num(pc.cnt, 0));
+    }
+    const hasMore = rows.length > limitParam;
+    const pageRows = hasMore ? rows.slice(0, limitParam) : rows;
     return json({
-      items: rows.map((r) => ({
-        id: str(r.id),
-        locationId: optStr(r.location_id),
-        kind: optStr(r.kind) ?? "image",
-        filename: optStr(r.original_filename) ?? str(r.id),
-        originalFilename: optStr(r.original_filename) ?? str(r.id),
-        sourceUrl: optStr(r.squarespace_url),
-        url: optStr(r.squarespace_url),
-        width: num(r.width) || null,
-        height: num(r.height) || null,
-        altText: optStr(r.alt_text),
-        status: "active",
-        createdAt: optStr(r.created_at),
-        updatedAt: optStr(r.updated_at),
-      })),
-      nextCursor: null,
-      hasMore: rows.length === limitParam,
+      items: pageRows.map((r) => {
+        const assetId = str(r.id);
+        const sourceUrl = optStr(r.squarespace_url);
+        const filename = optStr(r.original_filename) ?? assetId;
+        return {
+          id: assetId,
+          mediaId: assetId,
+          locationId: optStr(r.location_id),
+          kind: optStr(r.kind) ?? "image",
+          filename,
+          originalFilename: filename,
+          sourceAssetId: optStr(r.squarespace_asset_id),
+          sourceUrl,
+          url: sourceUrl,
+          width: num(r.width) || null,
+          height: num(r.height) || null,
+          altText: optStr(r.alt_text),
+          description: null,
+          caption: null,
+          tags: [],
+          attribution: null,
+          status: "active",
+          currentVersionId: `${assetId}-v1`,
+          version: 1,
+          cloudinaryPublicId: null,
+          cloudinaryVersion: null,
+          sha256: null,
+          byteSize: null,
+          mimeType: null,
+          createdAt: optStr(r.created_at),
+          updatedAt: optStr(r.updated_at),
+          placementsCount: countByAsset.get(assetId) ?? 0,
+        };
+      }),
+      nextCursor: hasMore ? String(offset + pageRows.length) : null,
+      hasMore,
     });
   }
 
   const mediaDetailMatch = pathname.match(/^\/api\/admin\/media\/([^/]+)$/);
   if (mediaDetailMatch) {
     const mediaId = decodeURIComponent(mediaDetailMatch[1]);
-    const rows = await d1Select(
-      "SELECT id, location_id, kind, original_filename, squarespace_asset_id, squarespace_url, width, height, alt_text, created_at, updated_at FROM media_assets WHERE id = ? LIMIT 1",
-      [mediaId],
-    );
+    const [rows, placements] = await Promise.all([
+      d1Select(
+        "SELECT id, location_id, kind, original_filename, squarespace_asset_id, squarespace_url, width, height, alt_text, created_at, updated_at FROM media_assets WHERE id = ? LIMIT 1",
+        [mediaId],
+      ),
+      d1Select(
+        "SELECT id, target_table, target_id, placement_type, alt_text_override, caption_override, display_order, created_at, updated_at FROM media_placements WHERE media_asset_id = ? ORDER BY target_table ASC, display_order ASC",
+        [mediaId],
+      ),
+    ]);
     if (!rows) return null;
     if (rows.length === 0) {
       return json({ error: "not_found" }, 404);
     }
     const r = rows[0];
+    const assetId = str(r.id);
     const sourceUrl = optStr(r.squarespace_url);
     const width = num(r.width) || null;
     const height = num(r.height) || null;
     const createdAt = optStr(r.created_at) ?? "";
     const updatedAt = optStr(r.updated_at) ?? createdAt;
-    const versionId = `${str(r.id)}-v1`;
+    const versionId = `${assetId}-v1`;
+    const mappedPlacements = (placements ?? []).map((p, idx) => ({
+      id: str(p.id),
+      targetTable: optStr(p.target_table) ?? "",
+      targetId: optStr(p.target_id) ?? "",
+      placementType: optStr(p.placement_type) ?? "gallery",
+      altTextOverride: optStr(p.alt_text_override),
+      captionOverride: optStr(p.caption_override),
+      descriptionOverride: null,
+      displayOrder: num(p.display_order, idx),
+      excluded: false,
+      createdAt: optStr(p.created_at) ?? "",
+      updatedAt: optStr(p.updated_at) ?? "",
+    }));
     return json({
       item: {
-        id: str(r.id),
-        filename: optStr(r.original_filename) ?? str(r.id),
-        originalFilename: optStr(r.original_filename) ?? str(r.id),
+        id: assetId,
+        mediaId: assetId,
+        filename: optStr(r.original_filename) ?? assetId,
+        originalFilename: optStr(r.original_filename) ?? assetId,
+        sourceAssetId: optStr(r.squarespace_asset_id),
         sourceUrl,
         url: sourceUrl,
         width,
@@ -907,7 +1230,7 @@ export async function handleD1PreviewRequest(
         mimeType: null,
         createdAt: createdAt || null,
         updatedAt: updatedAt || null,
-        placementsCount: 0,
+        placementsCount: mappedPlacements.length,
       },
       versions: [
         {
@@ -926,7 +1249,7 @@ export async function handleD1PreviewRequest(
         },
       ],
       aliases: [],
-      placements: [],
+      placements: mappedPlacements,
       revisions: [],
     });
   }

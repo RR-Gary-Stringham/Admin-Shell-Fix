@@ -439,7 +439,7 @@ export function IconUploadControl({
                 Available locations
               </legend>
               <div className="grid gap-3 sm:grid-cols-2">
-                {data?.defaults.locations.map((loc) => (
+                {(data?.defaults?.locations ?? []).map((loc) => (
                   <label
                     key={loc.id}
                     className="flex items-center gap-2 text-sm"
@@ -843,7 +843,7 @@ export function IconRegistryPanel({ api }: { api: AdminApi }) {
             </div>
             {!global && (
               <div className="grid gap-3 sm:grid-cols-2">
-                {data?.defaults.locations.map((loc) => (
+                {(data?.defaults?.locations ?? []).map((loc) => (
                   <label
                     key={loc.id}
                     className="flex items-center gap-2 text-sm"
@@ -985,7 +985,7 @@ export function FeatureAssetsPanel({
         </label>
         {!global && (
           <div className="flex flex-wrap gap-3">
-            {data?.locations.map((location) => (
+            {(data?.locations ?? []).map((location) => (
               <label
                 key={location.id}
                 className="flex items-center gap-2 text-sm"

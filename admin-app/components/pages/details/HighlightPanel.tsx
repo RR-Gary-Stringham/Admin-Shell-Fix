@@ -33,9 +33,13 @@ import { StatusBadge } from "@components/globals/status-badge.tsx";
 import { Textarea } from "@components/ui/textarea.tsx";
 import { ImageIcon, Search } from "lucide-react";
 import * as React from "react";
+import { ItemLayout } from "@components/layouts/ItemLayout";
+import { PageLayout } from "@components/layouts/PageLayout";
+import type { SectionPageMeta } from "@components/layouts/section-layout-types";
 import { createAdminApi } from "@lib/api.ts";
 import { useAdminLocation } from "@lib/property-context.tsx";
 import { SmartImage } from "@/components/globals/SmartImage";
+import { useRouter } from "next/navigation";
 
 const HIGHLIGHT_CATEGORIES = ["Property"] as const;
 
@@ -256,7 +260,14 @@ function HighlightIconThumb({
   );
 }
 
-export function HighlightPanel() {
+export function HighlightPanel({
+  pageMeta,
+  initialItemId,
+}: {
+  pageMeta?: SectionPageMeta;
+  initialItemId?: string;
+} = {}) {
+  const router = useRouter();
   const property = useAdminLocation();
   const api = React.useMemo(
     () =>
@@ -482,7 +493,64 @@ export function HighlightPanel() {
     [form, baseline],
   );
 
+  const hydratedItemIdRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!initialItemId) {
+      hydratedItemIdRef.current = null;
+      return;
+    }
+    if (loading) return;
+    if (hydratedItemIdRef.current === initialItemId) return;
+    if (initialItemId === "new") {
+      hydratedItemIdRef.current = "new";
+      const defaultCat = allowedCategories[0]?.id ?? "";
+      const defaultType = types[0]?.id ?? "feature";
+      const scopedLoc = property.currentProperty.isPortfolio
+        ? null
+        : property.currentPropertyId;
+      const blank = emptyForm(defaultCat, defaultType, scopedLoc);
+      setForm(blank);
+      setBaseline(blank);
+      setIsNew(true);
+      setHasDraft(false);
+      setEditing(true);
+      setError(null);
+      setMessage(null);
+      return;
+    }
+    const match = items.find((record) => record.id === initialItemId);
+    hydratedItemIdRef.current = initialItemId;
+    if (match) {
+      const mapped = recordToForm(match);
+      setForm(mapped);
+      setBaseline(mapped);
+      setIsNew(false);
+      setHasDraft(false);
+      setEditing(true);
+      setError(null);
+      setMessage(null);
+    } else {
+      setForm(null);
+      setBaseline(null);
+      setIsNew(false);
+      setEditing(true);
+      setError("Highlight not found.");
+    }
+  }, [
+    initialItemId,
+    loading,
+    items,
+    allowedCategories,
+    types,
+    property.currentProperty.isPortfolio,
+    property.currentPropertyId,
+  ]);
+
   const openHighlight = (record: HighlightRecord) => {
+    if (pageMeta) {
+      router.push(`/highlights/${encodeURIComponent(record.id)}`);
+      return;
+    }
     const mapped = recordToForm(record);
     setForm(mapped);
     setBaseline(mapped);
@@ -494,6 +562,10 @@ export function HighlightPanel() {
   };
 
   const startNewHighlight = () => {
+    if (pageMeta) {
+      router.push("/highlights/new");
+      return;
+    }
     const defaultCat = allowedCategories[0]?.id ?? "";
     const defaultType = types[0]?.id ?? "feature";
     const scopedLoc = property.currentProperty.isPortfolio
@@ -517,6 +589,9 @@ export function HighlightPanel() {
     setBaseline(null);
     setError(null);
     setMessage(null);
+    if (pageMeta) {
+      router.push("/highlights");
+    }
   };
 
   const requestBackToList = () => {
@@ -717,184 +792,245 @@ export function HighlightPanel() {
     categoryNameById.get(asStr(record.categoryId ?? record.category_id)) ??
     "—";
 
+  const statusFilterConfig = {
+    id: "highlights-status-filter",
+    value: statusFilter,
+    onChange: setStatusFilter,
+    ariaLabel: "Filter highlights by status",
+    placeholder: "All statuses",
+    options: [
+      { value: "all", label: "All statuses" },
+      { value: "active", label: "Published" },
+      { value: "inactive", label: "Unpublished" },
+    ],
+  };
+
+  const isItemView = Boolean(initialItemId) || (editing && Boolean(form));
+  const baseBreadcrumb = pageMeta?.breadcrumb ?? [{ label: "Highlights" }];
+  const currentHighlightTitle =
+    isNew || initialItemId === "new"
+      ? "New Highlight"
+      : form?.name || (loading ? "Loading highlight…" : "Highlight");
+  const itemBreadcrumb = [
+    ...baseBreadcrumb.map((seg) =>
+      seg.href === "/highlights" ? { ...seg, onClick: requestBackToList } : seg,
+    ),
+    { label: currentHighlightTitle },
+  ];
+
+  const switcherItems = scopedHighlights.map((record) => ({
+    id: record.id,
+    title: record.name,
+    subtitle: `${formatCategory(record)} · ${formatScopeSummary(record)}`,
+    active: asBool(record.active, true),
+  }));
+
   return (
-    <div className="space-y-6">
-      {!editing || !form ? (
-        <>
-
-          {error ? (
-            <div
-              role="alert"
-              className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-            >
-              {error}
+    <>
+      {!isItemView ? (
+        <PageLayout
+          breadcrumb={baseBreadcrumb}
+          title={pageMeta?.title ?? "Highlights"}
+          description={
+            pageMeta?.description ??
+            "Manage property-level highlights, icons, and guest-facing descriptions."
+          }
+          directoryMode={true}
+          searchValue={searchFilter}
+          onSearchChange={setSearchFilter}
+          searchPlaceholder="Search highlights..."
+          searchAriaLabel="Search highlights"
+          filters={[statusFilterConfig]}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          primaryActionLabel="New Highlight"
+          onPrimaryAction={startNewHighlight}
+          items={filteredHighlights}
+          keyExtractor={(record) => record.id}
+          gridClassName="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+          emptyState={
+            <div className="space-y-4">
+              {error ? (
+                <div
+                  role="alert"
+                  className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+                >
+                  {error}
+                </div>
+              ) : null}
+              <Card>
+                <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                  {loading
+                    ? "Loading highlights…"
+                    : "No highlights match the selected filters."}
+                </CardContent>
+              </Card>
             </div>
-          ) : null}
-
-          <p className="text-sm text-muted-foreground" role="status">
-            {filteredHighlights.length}{" "}
-            {filteredHighlights.length === 1 ? "highlight" : "highlights"}
-          </p>
-
-          {loading ? (
-            <Card>
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                Loading highlights…
-              </CardContent>
-            </Card>
-          ) : filteredHighlights.length === 0 ? (
-            <Card>
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                No highlights match the selected filters.
-              </CardContent>
-            </Card>
-          ) : viewMode === "cards" ? (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {filteredHighlights.map((record) => {
-                const isActive = asBool(record.active, true);
-                const categoryLabel = formatCategory(record);
-                const scopeLabel = formatScopeSummary(record);
-                return (
-                  <Card
-                    key={record.id}
-                    className="flex flex-col justify-between transition-colors hover:bg-foreground/3"
+          }
+          renderCard={(record) => {
+            const isActive = asBool(record.active, true);
+            const categoryLabel = formatCategory(record);
+            const scopeLabel = formatScopeSummary(record);
+            return (
+              <Card className="flex flex-col justify-between transition-colors hover:bg-foreground/3">
+                <CardHeader className="gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <HighlightIconThumb
+                        iconId={record.iconId ?? record.icon_id}
+                        name={record.name}
+                      />
+                      <CardTitle className="truncate text-base">
+                        <button
+                          type="button"
+                          onClick={() => openHighlight(record)}
+                          className="cursor-pointer truncate border-0 bg-transparent p-0 text-left font-inherit text-foreground hover:underline focus-visible:outline-none focus-visible:underline"
+                        >
+                          {record.name}
+                        </button>
+                      </CardTitle>
+                    </div>
+                    <StatusBadge
+                      label={isActive ? "Published" : "Unpublished"}
+                    />
+                  </div>
+                  <CardDescription>
+                    {categoryLabel} · {scopeLabel}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex items-end justify-between gap-3 pt-0">
+                  <p className="line-clamp-2 text-xs text-muted-foreground">
+                    {asStr(
+                      record.shortDescription ?? record.short_description,
+                    ) || "No short description yet."}
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-label={`Edit highlight ${record.name}`}
+                    onClick={() => openHighlight(record)}
+                    className="shrink-0 bg-card hover:bg-foreground/[0.16] hover:text-foreground"
                   >
-                    <CardHeader className="gap-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <HighlightIconThumb
-                            iconId={record.iconId ?? record.icon_id}
-                            name={record.name}
-                          />
-                          <CardTitle className="truncate text-base">
-                            <button
-                              type="button"
-                              onClick={() => openHighlight(record)}
-                              className="cursor-pointer truncate border-0 bg-transparent p-0 text-left font-inherit text-foreground hover:underline focus-visible:outline-none focus-visible:underline"
-                            >
-                              {record.name}
-                            </button>
-                          </CardTitle>
-                        </div>
-                        <StatusBadge
-                          label={isActive ? "Published" : "Unpublished"}
-                        />
-                      </div>
-                      <CardDescription>
-                        {categoryLabel} · {scopeLabel}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex items-end justify-between gap-3 pt-0">
-                      <p className="line-clamp-2 text-xs text-muted-foreground">
-                        {asStr(
-                          record.shortDescription ?? record.short_description,
-                        ) || "No short description yet."}
-                      </p>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        aria-label={`Edit highlight ${record.name}`}
-                        onClick={() => openHighlight(record)}
-                        className="shrink-0 bg-card hover:bg-foreground/[0.16] hover:text-foreground"
-                      >
-                        Edit
-                      </Button>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">
-                    <th className="px-4 py-3">Name</th>
-                    <th className="px-4 py-3">Category</th>
-                    <th className="px-4 py-3">Scope</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">
-                      <span className="sr-only">Action</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredHighlights.map((record, idx, arr) => {
-                    const isActive = asBool(record.active, true);
-                    return (
-                      <tr
-                        key={record.id}
-                        className={`transition-colors hover:bg-foreground/6 ${
-                          idx < arr.length - 1
-                            ? "border-b border-border/60"
-                            : ""
-                        }`}
-                      >
-                        <td className="px-4 py-5 font-medium text-foreground">
-                          <div className="flex items-center gap-3">
-                            <HighlightIconThumb
-                              iconId={record.iconId ?? record.icon_id}
-                              name={record.name}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => openHighlight(record)}
-                              className="cursor-pointer border-0 bg-transparent p-0 text-left font-inherit text-foreground hover:underline focus-visible:outline-none focus-visible:underline"
-                            >
-                              {record.name}
-                            </button>
-                          </div>
-                        </td>
-                        <td className="px-4 py-5 text-muted-foreground">
-                          {formatCategory(record)}
-                        </td>
-                        <td className="px-4 py-5 text-muted-foreground">
-                          {formatScopeSummary(record)}
-                        </td>
-                        <td className="px-4 py-5">
-                          <StatusBadge
-                            label={isActive ? "Published" : "Unpublished"}
-                          />
-                        </td>
-                        <td className="px-4 py-5 text-right">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            aria-label={`Edit highlight ${record.name}`}
-                            onClick={() => openHighlight(record)}
-                            className="bg-card hover:bg-foreground/6 hover:text-foreground"
-                          >
-                            Edit
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+                    Edit
+                  </Button>
+                </CardContent>
+              </Card>
+            );
+          }}
+          renderListItem={(record) => {
+            const isActive = asBool(record.active, true);
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm transition-colors hover:bg-foreground/6">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <HighlightIconThumb
+                    iconId={record.iconId ?? record.icon_id}
+                    name={record.name}
+                  />
+                  <div className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => openHighlight(record)}
+                      className="cursor-pointer truncate border-0 bg-transparent p-0 text-left font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:underline"
+                    >
+                      {record.name}
+                    </button>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {formatCategory(record)} · {formatScopeSummary(record)}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <StatusBadge label={isActive ? "Published" : "Unpublished"} />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-label={`Edit highlight ${record.name}`}
+                    onClick={() => openHighlight(record)}
+                    className="bg-card hover:bg-foreground/6 hover:text-foreground"
+                  >
+                    Edit
+                  </Button>
+                </div>
+              </div>
+            );
+          }}
+        />
       ) : (
-        <div className="flex min-w-0 flex-col gap-6">
-          {error ? (
-            <div
-              role="alert"
-              className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-            >
-              {error}
-            </div>
-          ) : null}
-          {message ? (
-            <div
-              role="status"
-              className="rounded-md border border-border bg-muted/30 p-3 text-sm"
-            >
-              {message}
-            </div>
-          ) : null}
+        <PageLayout
+          breadcrumb={itemBreadcrumb}
+          title={pageMeta?.title ?? "Highlights"}
+          description={
+            pageMeta?.description ??
+            "Manage property-level highlights, icons, and guest-facing descriptions."
+          }
+          directoryMode={false}
+        >
+          <ItemLayout
+            title={
+              isNew || initialItemId === "new"
+                ? "New Highlight"
+                : form?.name ||
+                  (loading ? "Loading highlight…" : "Untitled Highlight")
+            }
+            tooltip={
+              form
+                ? `${categoryNameById.get(form.categoryId) ?? "Highlight"} · ${statusLabel}`
+                : "Configure highlight details and property visibility."
+            }
+            showTabs={false}
+            showDropdown={true}
+            items={switcherItems}
+            selectedItemId={isNew ? null : (form?.id ?? null)}
+            onSelectItem={(id) => {
+              if (pageMeta) {
+                router.push(`/highlights/${encodeURIComponent(id)}`);
+                return;
+              }
+              const match = scopedHighlights.find((record) => record.id === id);
+              if (match) openHighlight(match);
+            }}
+            onNewItem={startNewHighlight}
+            newItemLabel="New highlight"
+            dropdownLabel="Switch highlight"
+            dropdownPlaceholder="Select highlight"
+            showActiveToggle={Boolean(form)}
+            isItemActive={form?.active ?? false}
+            onItemActiveChange={(checked) => updateField("active", checked)}
+          >
+            <div className="flex min-w-0 flex-col gap-6">
+              {error ? (
+                <div
+                  role="alert"
+                  className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+                >
+                  {error}
+                </div>
+              ) : null}
+              {message ? (
+                <div
+                  role="status"
+                  className="rounded-md border border-border bg-muted/30 p-3 text-sm"
+                >
+                  {message}
+                </div>
+              ) : null}
+              {!form ? (
+                <Card>
+                  <CardContent className="flex flex-col items-center gap-4 py-10 text-center text-sm text-muted-foreground">
+                    <span>
+                      {loading ? "Loading highlight…" : "Highlight not found."}
+                    </span>
+                    {!loading ? (
+                      <Button variant="outline" onClick={exitEditor}>
+                        Back to highlights
+                      </Button>
+                    ) : null}
+                  </CardContent>
+                </Card>
+              ) : (
+                <>
 
           <div className="flex min-w-0 flex-col gap-5">
             {/* Group 1: Identity & Icon Row */}
@@ -1142,7 +1278,11 @@ export function HighlightPanel() {
               onDelete={() => setDeleteOpen(true)}
             />
           </div>
-        </div>
+                </>
+              )}
+            </div>
+          </ItemLayout>
+        </PageLayout>
       )}
 
       {/* Icon Registry Picker Dialog */}
@@ -1397,6 +1537,6 @@ export function HighlightPanel() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

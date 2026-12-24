@@ -1545,11 +1545,30 @@ export async function handleD1WriteRequest(
   // ── 9. App Settings Registry (app_settings) ───────────────────────────────
   if (pathname === "/api/admin/app-settings") {
     if (method === "GET") {
-      const rows = await db.select(
-        "SELECT * FROM app_settings ORDER BY group_name ASC, setting_key ASC",
-      );
+      const [rows, locations] = await Promise.all([
+        db.select(
+          "SELECT * FROM app_settings ORDER BY group_name ASC, setting_key ASC",
+        ),
+        db.select("SELECT id, name, slug FROM locations ORDER BY name ASC"),
+      ]);
       if (!rows?.length) return null;
-      return db.json({ items: rows });
+      return db.json({
+        items: rows.map((row) => ({
+          ...row,
+          settingKey: optStr(row.setting_key),
+          groupName: optStr(row.group_name),
+          portalName: optStr(row.portal_name),
+          valueType: optStr(row.value_type),
+          defaultValue: optStr(row.default_value),
+          isGlobal: Boolean(row.is_global),
+          enabled: Boolean(row.enabled),
+        })),
+        locations: (locations ?? []).map((loc) => ({
+          id: optStr(loc.id) ?? "",
+          name: optStr(loc.name) ?? "",
+          slug: optStr(loc.slug) ?? "",
+        })),
+      });
     }
     if (method === "POST") {
       const body = await readJsonBody(request);

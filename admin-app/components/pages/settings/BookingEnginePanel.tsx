@@ -101,7 +101,7 @@ export function BookingEnginePanel({ api: externalApi }: { api?: AdminApi }) {
   const defaultApi = useMemo(() => createAdminApi(), []);
   const api = externalApi ?? defaultApi;
   const load = useCallback(
-    () => api.get<bookingEngineOptionsResponse>("/api/admin/booking-engine-options"),
+    () => api.get<bookingEngineOptionsResponse>("/api/admin/engine-options"),
     [api],
   );
   const { data, loading, error, reload } = useAdminResource(load);
@@ -186,14 +186,19 @@ export function BookingEnginePanel({ api: externalApi }: { api?: AdminApi }) {
   if (error) return <ErrorPanel message={error} onRetry={reload} />;
   if (!data) return <EmptyPanel message="Engine options are unavailable." />;
 
+  const definitions = Array.isArray(data.definitions) ? data.definitions : [];
+  const locations = Array.isArray(data.locations) ? data.locations : [];
   const entryByKey = new Map(
-    data.definitions.map((entry) => [entry.settingKey, entry]),
+    definitions.map((entry) => [entry.settingKey, entry]),
   );
   const visibleDefinitions = BOOKING_ENGINE_OPTION_DEFINITIONS.filter(
     (definition) =>
       entryByKey.has(definition.settingKey) &&
       (scopeId === null || !definition.isGlobal),
   );
+  const selectedLocationName = scopeId
+    ? (locations.find((location) => location.id === scopeId)?.name ?? scopeId)
+    : "All Properties";
 
   const groupNames = Array.from(
     new Set(visibleDefinitions.map((definition) => definition.groupName)),
@@ -205,17 +210,20 @@ export function BookingEnginePanel({ api: externalApi }: { api?: AdminApi }) {
         <label className="flex min-w-0 items-center gap-2 text-sm font-medium">
           <span>Scope</span>
           <Select
-            value={scopeId ?? ""}
+            value={scopeId ?? "all"}
             onValueChange={(value) => {
-              setScopeId(value || null);
+              setScopeId(!value || value === "all" ? null : value);
             }}
           >
             <SelectTrigger className="min-w-55">
-              <SelectValue placeholder="All Properties" />
+              <SelectValue placeholder="All Properties">
+                {selectedLocationName}
+              </SelectValue>
             </SelectTrigger>
 
             <SelectContent>
-              {data.locations.map((location) => (
+              <SelectItem value="all">All Properties</SelectItem>
+              {locations.map((location) => (
                 <SelectItem key={location.id} value={location.id}>
                   {location.name}
                 </SelectItem>

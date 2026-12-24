@@ -50,6 +50,10 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { ItemLayout } from "@components/layouts/ItemLayout";
+import { PageLayout } from "@components/layouts/PageLayout";
+import type { SectionPageMeta } from "@components/layouts/section-layout-types";
+import { useRouter } from "next/navigation";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAdminLocation } from "@lib/property-context.tsx";
@@ -151,6 +155,8 @@ function BooleanSwitch({
 
 export interface RoomsEditorPanelProps {
   api?: AdminApi;
+  pageMeta?: SectionPageMeta;
+  initialItemId?: string;
 }
 
 interface RoomSummary {
@@ -252,16 +258,24 @@ interface RoomLookups {
   }>;
 }
 
-export function RoomTypeEditor({ api: providedApi }: RoomsEditorPanelProps) {
+export function RoomTypeEditor({
+  api: providedApi,
+  pageMeta,
+  initialItemId,
+}: RoomsEditorPanelProps) {
+  const router = useRouter();
   const { currentProperty, tenantId, canEdit = true } = useAdminLocation();
+  const currentPropertyId = currentProperty?.id;
   const api = useMemo(
-    () => providedApi ?? createAdminApi({ locationId: currentProperty?.id }),
-    [providedApi, currentProperty?.id],
+    () => providedApi ?? createAdminApi({ locationId: currentPropertyId }),
+    [providedApi, currentPropertyId],
   );
 
   const [lookups, setLookups] = useState<RoomLookups | null>(null);
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
-  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(
+    initialItemId ?? null,
+  );
   const [roomDetail, setRoomDetail] = useState<any | null>(null);
 
   const [searchFilter, setSearchFilter] = useState("");
@@ -313,6 +327,16 @@ export function RoomTypeEditor({ api: providedApi }: RoomsEditorPanelProps) {
   >(null);
   const roomPhotoFileInputRef = useRef<HTMLInputElement | null>(null);
   const [reviewPreviewOpen, setReviewPreviewOpen] = useState(false);
+
+  useEffect(() => {
+    setSelectedRoomId(initialItemId ?? null);
+    if (initialItemId) {
+      setDetailLoading(true);
+    } else {
+      setRoomDetail(null);
+      setPrimaryPhotoDraftUrl(null);
+    }
+  }, [initialItemId]);
 
   // Physical unit form
   const [newUnitNumber, setNewUnitNumber] = useState("");
@@ -1362,9 +1386,24 @@ export function RoomTypeEditor({ api: providedApi }: RoomsEditorPanelProps) {
     return Array.from(names);
   }, [amenitiesList, lookups?.amenities]);
 
+  function handleOpenRoom(roomId: string) {
+    if (pageMeta) {
+      router.push(`/rooms/${encodeURIComponent(roomId)}`);
+      return;
+    }
+    setRoomDetail(null);
+    setDetailLoading(true);
+    setActiveTab("details");
+    setSelectedRoomId(roomId);
+  }
+
   function handleBackToRoomsList() {
     if (saving) return;
     detailRequest.current++;
+    if (pageMeta) {
+      router.push("/rooms");
+      return;
+    }
     setSelectedRoomId(null);
     setRoomDetail(null);
     setPrimaryPhotoDraftUrl(null);
@@ -1372,6 +1411,10 @@ export function RoomTypeEditor({ api: providedApi }: RoomsEditorPanelProps) {
 
   function handleSwitchRoom(nextRoomId: string) {
     if (!nextRoomId || nextRoomId === selectedRoomId || saving) return;
+    if (pageMeta) {
+      router.push(`/rooms/${encodeURIComponent(nextRoomId)}`);
+      return;
+    }
     setRoomDetail(null);
     setDetailLoading(true);
     setSelectedRoomId(nextRoomId);
@@ -1384,199 +1427,237 @@ export function RoomTypeEditor({ api: providedApi }: RoomsEditorPanelProps) {
     return room.active === 0 ? "Inactive" : "Active";
   }
 
+  const roomTabs = [
+    { value: "details", label: "Details" },
+    { value: "photos", label: "Photos" },
+    { value: "amenities", label: "Amenities" },
+    { value: "policies", label: "Policies" },
+    { value: "reviews", label: "Reviews" },
+    { value: "matching", label: "Matching" },
+  ] as const;
+
+  const statusFilterConfig = {
+    id: "rooms-status-filter",
+    value: statusFilter,
+    onChange: setStatusFilter,
+    ariaLabel: "Filter rooms by status",
+    placeholder: "All statuses",
+    options: [
+      { value: "all", label: "All statuses" },
+      { value: "published", label: "Published" },
+      { value: "draft", label: "Draft" },
+      { value: "archived", label: "Archived" },
+      { value: "active", label: "Active" },
+      { value: "inactive", label: "Inactive" },
+    ],
+  };
+
+  const baseBreadcrumb = pageMeta?.breadcrumb ?? [{ label: "Room Types" }];
+  const roomTitle =
+    detailsForm.name ||
+    selectedRoom?.name ||
+    (detailLoading ? "Loading room…" : "Room Type");
+  const itemBreadcrumb = [...baseBreadcrumb, { label: roomTitle }];
+
+  const feedbackBanner = feedback ? (
+    <div
+      role="status"
+      className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${
+        feedback.tone === "success"
+          ? "border-border bg-accent/20 text-foreground"
+          : "border-destructive/20 bg-destructive/10 text-destructive"
+      }`}
+    >
+      <div className="flex items-center gap-2">
+        {feedback.tone === "success" ? (
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+        ) : (
+          <AlertCircle className="h-4 w-4 shrink-0" />
+        )}
+        <span>{feedback.message}</span>
+      </div>
+      <button
+        type="button"
+        onClick={() => setFeedback(null)}
+        className="text-muted-foreground hover:text-foreground"
+        aria-label="Dismiss notification"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  ) : null;
+
   return (
-    <div className="space-y-6">
-      {/* Top Banner / Feedback */}
-      {feedback && (
-        <div
-          role="status"
-          className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${
-            feedback.tone === "success"
-              ? "border-border bg-accent/20 text-foreground"
-              : "border-destructive/20 bg-destructive/10 text-destructive"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {feedback.tone === "success" ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-            ) : (
-              <AlertCircle className="h-4 w-4 shrink-0" />
-            )}
-            <span>{feedback.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="text-muted-foreground hover:text-foreground"
-            aria-label="Dismiss notification"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
+    <>
       {!selectedRoomId ? (
-        <div className="flex min-w-0 flex-col gap-4">
-          <p className="text-sm text-muted-foreground" role="status">
-            {loading
-              ? "Loading rooms…"
-              : `${filteredRooms.length} of ${rooms.length} items`}
-          </p>
-
-          {loading && rooms.length === 0 ? (
-            <Card>
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                Loading rooms…
-              </CardContent>
-            </Card>
-          ) : filteredRooms.length === 0 ? (
-            <Card>
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                No rooms match the selected filters.
-              </CardContent>
-            </Card>
-          ) : viewMode === "cards" ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {filteredRooms.map((room) => (
-                <button
-                  key={room.id}
-                  type="button"
-                  aria-label={`Open room ${room.name}`}
-                  onClick={() => {
-                    setRoomDetail(null);
-                    setDetailLoading(true);
-                    setActiveTab("details");
-                    setSelectedRoomId(room.id);
-                  }}
-                  className="flex h-full cursor-pointer flex-col gap-4 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:bg-foreground/3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-md border border-dashed border-border/80 bg-muted/15 text-xs text-muted-foreground">
-                    {room.primary_photo_url ? (
-                      <SmartImage
-                        src={room.primary_photo_url}
-                        alt={room.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5">
-                        <Image
-                          className="h-3.5 w-3.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        {room.photo_count
-                          ? `${room.photo_count} photos`
-                          : "Photo"}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 px-1">
-                    <div className="space-y-0.5">
-                      <span className="block wrap-break-words text-sm font-semibold leading-snug text-foreground">
-                        {room.name}
-                      </span>
-                      {room.building_name ? (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {room.building_name}
-                        </span>
-                      ) : null}
-                    </div>
-                    <span className="text-xs text-muted-foreground">
-                      {formatRoomStatusLabel(room)}
+        <PageLayout
+          breadcrumb={baseBreadcrumb}
+          title={pageMeta?.title ?? "Room Types"}
+          description={
+            pageMeta?.description ??
+            "Manage room categories, photos, amenities, policies, and matching signals."
+          }
+          directoryMode={true}
+          searchValue={searchFilter}
+          onSearchChange={setSearchFilter}
+          searchPlaceholder="Search rooms..."
+          searchAriaLabel="Search rooms"
+          filters={[statusFilterConfig]}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          items={filteredRooms}
+          keyExtractor={(room) => room.id}
+          gridClassName="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+          emptyState={
+            <div className="space-y-4">
+              {feedbackBanner}
+              <Card>
+                <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                  {loading && rooms.length === 0
+                    ? "Loading rooms…"
+                    : "No rooms match the selected filters."}
+                </CardContent>
+              </Card>
+            </div>
+          }
+          renderCard={(room) => (
+            <button
+              type="button"
+              aria-label={`Open room ${room.name}`}
+              onClick={() => handleOpenRoom(room.id)}
+              className="flex h-full cursor-pointer flex-col gap-4 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:bg-foreground/3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-md border border-dashed border-border/80 bg-muted/15 text-xs text-muted-foreground">
+                {room.primary_photo_url ? (
+                  <SmartImage
+                    src={room.primary_photo_url}
+                    alt={room.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Image
+                      className="h-3.5 w-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    {room.photo_count ? `${room.photo_count} photos` : "Photo"}
+                  </span>
+                )}
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 px-1">
+                <div className="space-y-0.5">
+                  <span className="block wrap-break-words text-sm font-semibold leading-snug text-foreground">
+                    {room.name}
+                  </span>
+                  {room.building_name ? (
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {room.building_name}
                     </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">
-                    <th className="px-4 py-3">Name</th>
-                    <th className="px-4 py-3">Building</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">
-                      <span className="sr-only">Action</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredRooms.map((room, idx, arr) => (
-                    <tr
-                      key={room.id}
-                      className={`transition-colors hover:bg-foreground/6 ${
-                        idx < arr.length - 1 ? "border-b border-border/60" : ""
-                      }`}
-                    >
-                      <td className="px-4 py-4 font-medium text-foreground">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRoomDetail(null);
-                            setDetailLoading(true);
-                            setActiveTab("details");
-                            setSelectedRoomId(room.id);
-                          }}
-                          className="cursor-pointer border-0 bg-transparent p-0 text-left font-inherit text-foreground hover:underline focus-visible:outline-none focus-visible:underline"
-                        >
-                          {room.name}
-                        </button>
-                      </td>
-                      <td className="px-4 py-4 text-muted-foreground">
-                        {room.building_name || "—"}
-                      </td>
-                      <td className="px-4 py-4 text-muted-foreground">
-                        {formatRoomStatusLabel(room)}
-                      </td>
-                      <td className="px-4 py-4 text-right">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          aria-label={`Edit ${room.name}`}
-                          onClick={() => {
-                            setRoomDetail(null);
-                            setDetailLoading(true);
-                            setActiveTab("details");
-                            setSelectedRoomId(room.id);
-                          }}
-                        >
-                          Edit
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  ) : null}
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {formatRoomStatusLabel(room)}
+                </span>
+              </div>
+            </button>
           )}
-        </div>
-      ) : (
-        <div className="min-w-0">
-          {!roomDetail ? (
-            <div className="py-16 text-center text-muted-foreground">
-              {detailLoading ? (
-                <>
-                  <RefreshCw className="mx-auto mb-3 h-6 w-6 animate-spin" />
-                  <p>Loading room details...</p>
-                </>
-              ) : (
-                <p role="alert">Room details could not be loaded.</p>
-              )}
-              <div className="mt-4">
-                <Button variant="outline" onClick={handleBackToRoomsList}>
-                  Back to room types
+          renderListItem={(room) => (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm transition-colors hover:bg-foreground/6">
+              <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => handleOpenRoom(room.id)}
+                  className="cursor-pointer truncate border-0 bg-transparent p-0 text-left font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:underline"
+                >
+                  {room.name}
+                </button>
+                <p className="truncate text-xs text-muted-foreground">
+                  {room.building_name || "—"}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <span className="text-xs text-muted-foreground">
+                  {formatRoomStatusLabel(room)}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-label={`Edit ${room.name}`}
+                  onClick={() => handleOpenRoom(room.id)}
+                >
+                  Edit
                 </Button>
               </div>
             </div>
-          ) : (
-            <div className="flex min-w-0 flex-col gap-6">
-              {/* Tab Content Panels */}
-              <Tabs
-                value={activeTab}
-                onValueChange={(val: any) => setActiveTab(val)}
-              >
-                <div className="min-w-0">
+          )}
+        />
+      ) : (
+        <PageLayout
+          breadcrumb={itemBreadcrumb}
+          title={pageMeta?.title ?? "Room Types"}
+          description={
+            pageMeta?.description ??
+            "Manage room categories, photos, amenities, policies, and matching signals."
+          }
+          directoryMode={false}
+        >
+          <ItemLayout
+            title={roomTitle}
+            tooltip={
+              selectedRoom?.building_name
+                ? `${selectedRoom.building_name} · ${roomStatusLabel}`
+                : roomStatusLabel
+            }
+            showTabs={true}
+            tabs={roomTabs}
+            activeTab={activeTab}
+            onTabChange={(val) =>
+              setActiveTab(val as typeof activeTab)
+            }
+            showDropdown={true}
+            items={rooms.map((room) => ({
+              id: room.id,
+              title: room.name,
+              subtitle: room.building_name || undefined,
+              active: room.active !== 0,
+            }))}
+            selectedItemId={selectedRoomId}
+            onSelectItem={handleSwitchRoom}
+            dropdownLabel="Switch room"
+            dropdownPlaceholder="Select room"
+            showActiveToggle={true}
+            isItemActive={detailsForm.active !== 0}
+            onItemActiveChange={(checked) =>
+              setDetailsForm((prev) => ({ ...prev, active: checked ? 1 : 0 }))
+            }
+          >
+            <div className="min-w-0 space-y-6">
+              {feedbackBanner}
+              {!roomDetail ? (
+                <div className="py-16 text-center text-muted-foreground">
+                  {detailLoading ? (
+                    <>
+                      <RefreshCw className="mx-auto mb-3 h-6 w-6 animate-spin" />
+                      <p>Loading room details...</p>
+                    </>
+                  ) : (
+                    <p role="alert">Room details could not be loaded.</p>
+                  )}
+                  <div className="mt-4">
+                    <Button variant="outline" onClick={handleBackToRoomsList}>
+                      Back to room types
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex min-w-0 flex-col gap-6">
+                  {/* Tab Content Panels */}
+                  <Tabs
+                    value={activeTab}
+                    onValueChange={(val: any) => setActiveTab(val)}
+                  >
+                    <div className="min-w-0">
                   {/* 1. DETAILS TAB */}
                   <TabsContent value="details" className="mt-0 space-y-6">
                     <form onSubmit={handleSaveDetails} className="space-y-6">
@@ -3547,7 +3628,9 @@ export function RoomTypeEditor({ api: providedApi }: RoomsEditorPanelProps) {
               </Tabs>
             </div>
           )}
-        </div>
+            </div>
+          </ItemLayout>
+        </PageLayout>
       )}
 
       {/* Room Preview Dialog */}
@@ -3621,6 +3704,6 @@ export function RoomTypeEditor({ api: providedApi }: RoomsEditorPanelProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

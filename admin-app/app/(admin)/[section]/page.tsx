@@ -1,19 +1,24 @@
 import { PageLayout } from "@components/layouts/PageLayout";
+import { SectionItemFrame } from "@components/layouts/SectionItemFrame";
+import type { SectionPageMeta } from "@components/layouts/section-layout-types";
 import { EmptyPanel } from "@components/ui/panel-states";
-// Domain panels — uncomment each import as you move its folder into components/
-import { AuditLogPanel } from "@components/pages//settings/AuditLogPanel";
+import { AuditLogPanel } from "@components/pages/settings/AuditLogPanel";
 import { DataSyncPanel } from "@components/pages/settings/DataSyncPanel";
+import { IconLibrarySection } from "@components/pages/content/IconLibrarySection";
 import { InstagramFeedPanel } from "@components/pages/content/InstagramFeedPanel";
+import { MediaLibrarySection } from "@components/pages/content/MediaLibrarySection";
 import {
-EventPanel,
-LocalInsightPanel,
-OutletEventPanel,
+  EventPanel,
+  LocalInsightPanel,
+  OutletEventPanel,
 } from "@components/pages/details/OutletEventPanel";
+import { BenefitsPanel } from "@components/pages/details/BenefitPanel";
 import { HighlightPanel } from "@components/pages/details/HighlightPanel";
 import { PolicyPanel } from "@components/pages/policies/PolicyPanel";
 import { PropertyEditor } from "@components/pages/details/PropertyEditor";
 import { RateCardPanel } from "@components/pages/rates/RateCardPanel";
 import { RoomTypeEditor } from "@components/pages/rooms/RoomTypeEditor";
+import { VisualFeaturesPanel } from "@components/pages/rooms/VisualFeaturesPanel";
 import { BookingEnginePanel } from "@components/pages/settings/BookingEnginePanel";
 import { ThemesAndTypographyPanel } from "@components/pages/themes/ThemesAndTypographyPanel";
 import { UsersAccessPanel } from "@components/pages/settings/UsersAccessPanel";
@@ -36,6 +41,23 @@ export const dynamic = "force-dynamic";
 interface SectionPageProps {
   params: Promise<{ section: string }>;
 }
+
+/** Sections that own their own PageLayout (directoryMode=true on /[section]). */
+const DIRECTORY_MANAGED_SECTIONS = new Set([
+  "locations",
+  "buildings",
+  "highlights",
+  "rooms",
+  "amenities",
+]);
+
+/** Single-screen utility routes rendered directly in PageLayout component-slot. */
+const UTILITY_SECTIONS = new Set([
+  "users-access",
+  "data-sync",
+  "audit-log",
+  "settings",
+]);
 
 export async function generateMetadata({
   params,
@@ -61,21 +83,39 @@ function InsufficientRoleAlert({ label }: { label: string }) {
 }
 
 /**
- * Maps each section slug directly to its domain panel inside PageLayout.
+ * Maps each section slug to its Layer 4 domain panel.
+ * - Directory sections (`locations`, `buildings`, `highlights`, `rooms`) own
+ *   PageLayout(directoryMode={true}) directly and route items to /[section]/[itemId].
+ * - Utility sections render directly inside PageLayout(directoryMode={false}).
+ * - All other domain sections mount inside ItemLayout (`SectionItemFrame`).
  */
 function renderSectionContent(
   slug: string,
   page: AdminPage,
-  _canManageSettings: boolean,
+  pageMeta: SectionPageMeta,
+  canManageSettings: boolean,
 ) {
   switch (slug) {
     case "locations":
     case "buildings":
-      return <PropertyEditor entity={slug} />;
+      return <PropertyEditor entity={slug} pageMeta={pageMeta} />;
     case "highlights":
-      return <HighlightPanel />;
+      return <HighlightPanel pageMeta={pageMeta} />;
     case "rooms":
-      return <RoomTypeEditor />;
+      return <RoomTypeEditor pageMeta={pageMeta} />;
+    case "amenities":
+      return (
+        <BenefitsPanel
+          pageMeta={pageMeta}
+          collectionScope={{
+            slug: page.slug,
+            label: page.label,
+            filterCategories: page.filterCategories ?? ["Rooms"],
+          }}
+        />
+      );
+    case "hotspots":
+      return <VisualFeaturesPanel />;
     case "events":
       return <EventPanel />;
     case "outlets":
@@ -90,10 +130,14 @@ function renderSectionContent(
       return <ThemesAndTypographyPanel />;
     case "social-feed":
       return <InstagramFeedPanel />;
+    case "icons":
+      return <IconLibrarySection />;
+    case "media":
+      return <MediaLibrarySection />;
     case "users-access":
-      return <UsersAccessPanel canManage={_canManageSettings} />;
+      return <UsersAccessPanel canManage={canManageSettings} />;
     case "data-sync":
-      return <DataSyncPanel canTriggerProp={_canManageSettings} />;
+      return <DataSyncPanel canTriggerProp={canManageSettings} />;
     case "audit-log":
       return <AuditLogPanel />;
     case "settings":
@@ -123,7 +167,6 @@ export default async function SectionPage({ params }: SectionPageProps) {
     notFound();
   }
 
-  // Resolve metadata & capability from navigation/routes
   const navItem = route
     ? ADMIN_NAV.find((entry) => entry.id === route)
     : undefined;
@@ -151,6 +194,8 @@ export default async function SectionPage({ params }: SectionPageProps) {
       ]
     : [{ label: "Admin" }, { label: title }];
 
+  const pageMeta: SectionPageMeta = { breadcrumb, title, description, slug };
+
   const requiredCapability =
     (route ? ROUTE_CAPABILITY[route] : undefined) ??
     ROUTE_CAPABILITY[slug] ??
@@ -169,6 +214,37 @@ export default async function SectionPage({ params }: SectionPageProps) {
     );
   }
 
+  // Directory-managed sections render their own PageLayout(directoryMode={true})
+  if (page && DIRECTORY_MANAGED_SECTIONS.has(slug)) {
+    return renderSectionContent(
+      slug,
+      page,
+      pageMeta,
+      can(session, "settings"),
+    );
+  }
+
+  const content = page ? (
+    renderSectionContent(slug, page, pageMeta, can(session, "settings"))
+  ) : (
+    <EmptyPanel message={`Mount the ${title} panel here for /${slug}.`} />
+  );
+
+  // Single-screen utility routes mount directly in PageLayout component-slot
+  if (UTILITY_SECTIONS.has(slug)) {
+    return (
+      <PageLayout
+        breadcrumb={breadcrumb}
+        title={title}
+        description={description}
+        directoryMode={false}
+      >
+        {content}
+      </PageLayout>
+    );
+  }
+
+  // Remaining domain sections mount inside ItemLayout (`data-slot="item-view-body"`)
   return (
     <PageLayout
       breadcrumb={breadcrumb}
@@ -176,13 +252,9 @@ export default async function SectionPage({ params }: SectionPageProps) {
       description={description}
       directoryMode={false}
     >
-      {page ? (
-        renderSectionContent(slug, page, can(session, "settings"))
-      ) : (
-        <EmptyPanel
-          message={`Mount the ${title} panel here for /${slug}.`}
-        />
-      )}
+      <SectionItemFrame title={title} tooltip={description || undefined}>
+        {content}
+      </SectionItemFrame>
     </PageLayout>
   );
 }

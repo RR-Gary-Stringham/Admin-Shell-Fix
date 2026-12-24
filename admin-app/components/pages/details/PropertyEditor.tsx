@@ -37,9 +37,13 @@ import {
   SelectValue,
 } from "@components/ui/select";
 import { Textarea } from "@components/ui/textarea.tsx";
+import { ItemLayout } from "@components/layouts/ItemLayout";
+import { PageLayout } from "@components/layouts/PageLayout";
+import type { SectionPageMeta } from "@components/layouts/section-layout-types";
 import { createAdminApi } from "@lib/api.ts";
 import { useAdminLocation } from "@lib/property-context.tsx";
 import { FolderOpen, Image as ImageIcon, Trash2, Upload } from "lucide-react";
+import { useRouter } from "next/navigation";
 import * as React from "react";
 
 type EntityKind = "locations" | "buildings";
@@ -536,13 +540,37 @@ function PlacementGroup({
   );
 }
 
-export function PropertyEditor({ entity }: { entity: EntityKind }) {
+export function PropertyEditor({
+  entity,
+  pageMeta,
+  initialItemId,
+}: {
+  entity: EntityKind;
+  pageMeta?: SectionPageMeta;
+  initialItemId?: string;
+}) {
   const property = useAdminLocation();
-  const scopeKey = `${entity}:${property.currentProperty.isPortfolio ? "portfolio" : property.currentPropertyId}`;
-  return <PropertyEditorialPanelInner key={scopeKey} entity={entity} />;
+  const scopeKey = `${entity}:${property.currentProperty.isPortfolio ? "portfolio" : property.currentPropertyId}:${initialItemId ?? "index"}`;
+  return (
+    <PropertyEditorialPanelInner
+      key={scopeKey}
+      entity={entity}
+      pageMeta={pageMeta}
+      initialItemId={initialItemId}
+    />
+  );
 }
 
-function PropertyEditorialPanelInner({ entity }: { entity: EntityKind }) {
+function PropertyEditorialPanelInner({
+  entity,
+  pageMeta,
+  initialItemId,
+}: {
+  entity: EntityKind;
+  pageMeta?: SectionPageMeta;
+  initialItemId?: string;
+}) {
+  const router = useRouter();
   const property = useAdminLocation();
   const api = React.useMemo(
     () =>
@@ -559,14 +587,22 @@ function PropertyEditorialPanelInner({ entity }: { entity: EntityKind }) {
   const [searchFilter, setSearchFilter] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState("all");
   const [viewMode, setViewMode] = React.useState<"cards" | "list">("cards");
-  const [editingRecord, setEditingRecord] = React.useState(false);
+  const [editingRecord, setEditingRecord] = React.useState(
+    Boolean(initialItemId),
+  );
   const [recordStatuses, setRecordStatuses] = React.useState<
     Record<string, string>
   >({});
   const [selectedLocationId, setSelectedLocationId] = React.useState(
-    property.currentProperty.isPortfolio ? "" : property.currentPropertyId,
+    entity === "locations" && initialItemId
+      ? initialItemId
+      : property.currentProperty.isPortfolio
+        ? ""
+        : property.currentPropertyId,
   );
-  const [selectedBuildingId, setSelectedBuildingId] = React.useState("");
+  const [selectedBuildingId, setSelectedBuildingId] = React.useState(
+    entity === "buildings" && initialItemId ? initialItemId : "",
+  );
   const [payload, setPayload] = React.useState<Record<string, unknown>>({});
   const [placements, setPlacements] = React.useState<MediaPlacement[]>([]);
   const [item, setItem] = React.useState<EditorItem | null>(null);
@@ -610,18 +646,36 @@ function PropertyEditorialPanelInner({ entity }: { entity: EntityKind }) {
               }>("/api/admin/references", { location: selectedLocationId })
             : all;
           if (!active) return;
-          setLocations(all.domains?.locations ?? []);
-          setAllBuildings(all.domains?.buildings ?? []);
-          setBuildings(scoped.domains?.buildings ?? []);
-          if (!selectedLocationId && all.domains?.locations?.length) {
-            setSelectedLocationId(all.domains.locations[0].id);
+          const fetchedLocations = all.domains?.locations ?? [];
+          const fetchedAllBuildings = all.domains?.buildings ?? [];
+          const scopedBuildings = scoped.domains?.buildings ?? [];
+          setLocations(fetchedLocations);
+          setAllBuildings(fetchedAllBuildings);
+          setBuildings(scopedBuildings);
+          if (entity === "buildings" && initialItemId) {
+            const matchedBuilding = fetchedAllBuildings.find(
+              (building) => building.id === initialItemId,
+            );
+            if (matchedBuilding) {
+              const parentLocationId =
+                matchedBuilding.location_id ?? matchedBuilding.locationId ?? "";
+              if (parentLocationId && parentLocationId !== selectedLocationId) {
+                setSelectedLocationId(parentLocationId);
+              }
+              setSelectedBuildingId(matchedBuilding.id);
+            } else {
+              setSelectedBuildingId(initialItemId);
+            }
+          } else {
+            if (!selectedLocationId && fetchedLocations.length) {
+              setSelectedLocationId(fetchedLocations[0].id);
+            }
+            setSelectedBuildingId((current) =>
+              scopedBuildings.some((building) => building.id === current)
+                ? current
+                : (scopedBuildings[0]?.id ?? ""),
+            );
           }
-          setSelectedBuildingId((current) => {
-            const available = scoped.domains?.buildings ?? [];
-            return available.some((building) => building.id === current)
-              ? current
-              : (available[0]?.id ?? "");
-          });
           setError(null);
         } else {
           const response = await api.get<{
@@ -638,11 +692,15 @@ function PropertyEditorialPanelInner({ entity }: { entity: EntityKind }) {
           setLocations(response.domains?.locations ?? []);
           setAllBuildings(nextBuildings);
           setBuildings(nextBuildings);
-          setSelectedBuildingId((current) =>
-            nextBuildings.some((building) => building.id === current)
-              ? current
-              : (nextBuildings[0]?.id ?? ""),
-          );
+          if (entity === "buildings" && initialItemId) {
+            setSelectedBuildingId(initialItemId);
+          } else {
+            setSelectedBuildingId((current) =>
+              nextBuildings.some((building) => building.id === current)
+                ? current
+                : (nextBuildings[0]?.id ?? ""),
+            );
+          }
           setError(null);
         }
       } catch (cause) {
@@ -660,7 +718,13 @@ function PropertyEditorialPanelInner({ entity }: { entity: EntityKind }) {
     return () => {
       active = false;
     };
-  }, [api, selectedLocationId, property.currentProperty.isPortfolio]);
+  }, [
+    api,
+    entity,
+    initialItemId,
+    selectedLocationId,
+    property.currentProperty.isPortfolio,
+  ]);
 
   const selectedTargetId =
     entity === "locations" ? selectedLocationId : selectedBuildingId;
@@ -999,6 +1063,9 @@ function PropertyEditorialPanelInner({ entity }: { entity: EntityKind }) {
     setMessage(null);
     setActiveTab("Overview");
     setEditingRecord(false);
+    if (pageMeta) {
+      router.push(`/${entity}`);
+    }
   };
 
   const requestBackToCollection = () => {
@@ -1217,156 +1284,208 @@ function PropertyEditorialPanelInner({ entity }: { entity: EntityKind }) {
     return "Draft pending";
   };
 
+  const handleOpenCandidate = (candidate: PropertyOption) => {
+    if (pageMeta) {
+      router.push(`/${entity}/${encodeURIComponent(candidate.id)}`);
+      return;
+    }
+    openCollectionRecord(candidate);
+  };
+
+  const switcherSource =
+    entity === "locations"
+      ? locations
+      : property.currentProperty.isPortfolio
+        ? allBuildings
+        : buildings;
+
+  const switcherItems = switcherSource.map((option) => ({
+    id: option.id,
+    title: option.name,
+    subtitle: option.slug ?? undefined,
+    active: (recordStatuses[option.id] ?? "draft") !== "archived",
+  }));
+
+  const statusFilterConfig = {
+    id: `${entity}-status-filter`,
+    value: statusFilter,
+    onChange: setStatusFilter,
+    ariaLabel: "Filter by status",
+    placeholder: "All statuses",
+    options: [
+      { value: "all", label: "All statuses" },
+      { value: "published", label: "Published" },
+      { value: "draft", label: "Draft pending" },
+      { value: "archived", label: "Inactive" },
+    ],
+  };
+
+  const baseBreadcrumb = pageMeta?.breadcrumb ?? [{ label: entityLabel }];
+  const itemBreadcrumb = [
+    ...baseBreadcrumb.map((seg) =>
+      seg.href === `/${entity}`
+        ? { ...seg, onClick: requestBackToCollection }
+        : seg,
+    ),
+    { label: targetName || entitySingular },
+  ];
+
   return (
-    <div className="space-y-6">
+    <>
       {!editingRecord ? (
-        <>
-
-          <p className="text-sm text-muted-foreground" role="status">
-            {collectionItems.length}{" "}
-            {collectionItems.length === 1 ? "item" : "items"}
-          </p>
-
-          {collectionItems.length === 0 ? (
+        <PageLayout
+          breadcrumb={baseBreadcrumb}
+          title={pageMeta?.title ?? entityLabel}
+          description={pageMeta?.description ?? entityDescription}
+          directoryMode={true}
+          searchValue={searchFilter}
+          onSearchChange={setSearchFilter}
+          searchPlaceholder={`Search ${entityLabel.toLowerCase()}...`}
+          searchAriaLabel={`Search ${entityLabel.toLowerCase()}`}
+          filters={[statusFilterConfig]}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          items={collectionItems}
+          keyExtractor={(candidate) => candidate.id}
+          gridClassName="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+          emptyState={
             <Card>
               <CardContent className="py-10 text-center text-sm text-muted-foreground">
                 No {entity} match the selected filters.
               </CardContent>
             </Card>
-          ) : viewMode === "cards" ? (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {collectionItems.map((candidate) => {
-                const candidateStatus = formatCandidateStatus(
-                  recordStatuses[candidate.id],
-                );
-                const parentLocation =
-                  entity === "buildings"
-                    ? locations.find(
-                        (loc) =>
-                          loc.id ===
-                          (candidate.location_id ?? candidate.locationId),
-                      )?.name
-                    : null;
-                return (
-                  <Card
-                    key={candidate.id}
-                    className="flex flex-col justify-between transition-colors hover:bg-foreground/[0.03]"
-                  >
-                    <CardHeader className="gap-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <CardTitle className="text-base">
-                          <button
-                            type="button"
-                            onClick={() => openCollectionRecord(candidate)}
-                            className="cursor-pointer border-0 bg-transparent p-0 text-left font-inherit text-foreground hover:underline focus-visible:outline-none focus-visible:underline"
-                          >
-                            {candidate.name}
-                          </button>
-                        </CardTitle>
-                        <StatusBadge label={candidateStatus} />
-                      </div>
-                      <CardDescription className="truncate">
-                        {[parentLocation, candidate.slug]
-                          .filter(Boolean)
-                          .join(" · ") || entityLabel}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex items-center justify-end pt-0">
-                      <Button
+          }
+          renderCard={(candidate) => {
+            const candidateStatus = formatCandidateStatus(
+              recordStatuses[candidate.id],
+            );
+            const parentLocation =
+              entity === "buildings"
+                ? locations.find(
+                    (loc) =>
+                      loc.id ===
+                      (candidate.location_id ?? candidate.locationId),
+                  )?.name
+                : null;
+            return (
+              <Card className="flex flex-col justify-between transition-colors hover:bg-foreground/[0.03]">
+                <CardHeader className="gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <CardTitle className="text-base">
+                      <button
                         type="button"
-                        size="sm"
-                        variant="outline"
-                        aria-label={`Edit ${entitySingular} ${candidate.name}`}
-                        onClick={() => openCollectionRecord(candidate)}
-                        className="bg-card hover:bg-foreground/[0.16] hover:text-foreground"
+                        onClick={() => handleOpenCandidate(candidate)}
+                        className="cursor-pointer border-0 bg-transparent p-0 text-left font-inherit text-foreground hover:underline focus-visible:outline-none focus-visible:underline"
                       >
-                        Edit
-                      </Button>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">
-                    <th className="px-4 py-3">Name</th>
-                    {entity === "buildings" ? (
-                      <th className="px-4 py-3">Location</th>
-                    ) : null}
-                    <th className="px-4 py-3">Slug</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">
-                      <span className="sr-only">Action</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {collectionItems.map((candidate, idx, arr) => {
-                    const candidateStatus = formatCandidateStatus(
-                      recordStatuses[candidate.id],
-                    );
-                    const parentLocation =
-                      entity === "buildings"
-                        ? (locations.find(
-                            (loc) =>
-                              loc.id ===
-                              (candidate.location_id ?? candidate.locationId),
-                          )?.name ?? "—")
-                        : null;
-                    return (
-                      <tr
-                        key={candidate.id}
-                        className={`transition-colors hover:bg-foreground/[0.06] ${
-                          idx < arr.length - 1
-                            ? "border-b border-border/60"
-                            : ""
-                        }`}
-                      >
-                        <td className="px-4 py-5 font-medium text-foreground">
-                          <button
-                            type="button"
-                            onClick={() => openCollectionRecord(candidate)}
-                            className="cursor-pointer border-0 bg-transparent p-0 text-left font-inherit text-foreground hover:underline focus-visible:outline-none focus-visible:underline"
-                          >
-                            {candidate.name}
-                          </button>
-                        </td>
-                        {entity === "buildings" ? (
-                          <td className="px-4 py-5 text-muted-foreground">
-                            {parentLocation}
-                          </td>
-                        ) : null}
-                        <td className="px-4 py-5 text-muted-foreground">
-                          {candidate.slug || "—"}
-                        </td>
-                        <td className="px-4 py-5">
-                          <StatusBadge label={candidateStatus} />
-                        </td>
-                        <td className="px-4 py-5 text-right">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            aria-label={`Edit ${entitySingular} ${candidate.name}`}
-                            onClick={() => openCollectionRecord(candidate)}
-                            className="bg-card hover:bg-foreground/[0.16] hover:text-foreground"
-                          >
-                            Edit
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+                        {candidate.name}
+                      </button>
+                    </CardTitle>
+                    <StatusBadge label={candidateStatus} />
+                  </div>
+                  <CardDescription className="truncate">
+                    {[parentLocation, candidate.slug]
+                      .filter(Boolean)
+                      .join(" · ") || entityLabel}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex items-center justify-end pt-0">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-label={`Edit ${entitySingular} ${candidate.name}`}
+                    onClick={() => handleOpenCandidate(candidate)}
+                    className="bg-card hover:bg-foreground/[0.16] hover:text-foreground"
+                  >
+                    Edit
+                  </Button>
+                </CardContent>
+              </Card>
+            );
+          }}
+          renderListItem={(candidate) => {
+            const candidateStatus = formatCandidateStatus(
+              recordStatuses[candidate.id],
+            );
+            const parentLocation =
+              entity === "buildings"
+                ? (locations.find(
+                    (loc) =>
+                      loc.id ===
+                      (candidate.location_id ?? candidate.locationId),
+                  )?.name ?? "—")
+                : null;
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm transition-colors hover:bg-foreground/[0.04]">
+                <div className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenCandidate(candidate)}
+                    className="cursor-pointer truncate border-0 bg-transparent p-0 text-left font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:underline"
+                  >
+                    {candidate.name}
+                  </button>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {[parentLocation, candidate.slug]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <StatusBadge label={candidateStatus} />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-label={`Edit ${entitySingular} ${candidate.name}`}
+                    onClick={() => handleOpenCandidate(candidate)}
+                    className="bg-card hover:bg-foreground/[0.16] hover:text-foreground"
+                  >
+                    Edit
+                  </Button>
+                </div>
+              </div>
+            );
+          }}
+        />
       ) : (
-        <div className="flex min-w-0 flex-col gap-6">
+        <PageLayout
+          breadcrumb={itemBreadcrumb}
+          title={pageMeta?.title ?? entityLabel}
+          description={pageMeta?.description ?? entityDescription}
+          directoryMode={false}
+        >
+          <ItemLayout
+            title={targetName || entitySingular}
+            tooltip={itemDescription}
+            showTabs={groups.length > 1}
+            tabs={groups.map((group) => ({
+              value: group.label,
+              label: group.label,
+            }))}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            showDropdown={true}
+            items={switcherItems}
+            selectedItemId={selectedTargetId || null}
+            onSelectItem={(nextId) => {
+              if (pageMeta) {
+                router.push(`/${entity}/${encodeURIComponent(nextId)}`);
+                return;
+              }
+              const option = switcherSource.find((item) => item.id === nextId);
+              if (option) openCollectionRecord(option);
+            }}
+            dropdownLabel={`Switch ${entitySingular}`}
+            dropdownPlaceholder={`Select ${entitySingular}`}
+            showActiveToggle={true}
+            isItemActive={recordActive}
+            onItemActiveChange={(checked) => {
+              setRecordActive(checked);
+              setDirty(true);
+            }}
+          >
+            <div className="flex min-w-0 flex-col gap-6">
           {error && (
             <div
               role="alert"
@@ -1897,7 +2016,9 @@ function PropertyEditorialPanelInner({ entity }: { entity: EntityKind }) {
               </div>
             </>
           )}
-        </div>
+            </div>
+          </ItemLayout>
+        </PageLayout>
       )}
 
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
@@ -1976,6 +2097,6 @@ function PropertyEditorialPanelInner({ entity }: { entity: EntityKind }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

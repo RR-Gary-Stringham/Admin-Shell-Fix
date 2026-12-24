@@ -148,7 +148,7 @@ interface MediaAssetDetailResponse {
 }
 
 export function MediaLibraryPanel({ api }: { api: AdminApi }) {
-  const { currentPropertyId } = useAdminLocation();
+  const { currentProperty, currentPropertyId } = useAdminLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedKind, setSelectedKind] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("active");
@@ -166,13 +166,25 @@ export function MediaLibraryPanel({ api }: { api: AdminApi }) {
     string | number | undefined
   > => {
     const params: Record<string, string | number | undefined> = { limit: 50 };
-    if (currentPropertyId && currentPropertyId !== "all")
+    if (
+      !currentProperty?.isPortfolio &&
+      currentPropertyId &&
+      currentPropertyId !== "all" &&
+      currentPropertyId !== "portfolio"
+    ) {
       params.location = currentPropertyId;
+    }
     if (selectedKind !== "all") params.kind = selectedKind;
     if (selectedStatus !== "all") params.status = selectedStatus;
     if (searchQuery.trim()) params.q = searchQuery.trim();
     return params;
-  }, [currentPropertyId, selectedKind, selectedStatus, searchQuery]);
+  }, [
+    currentProperty?.isPortfolio,
+    currentPropertyId,
+    selectedKind,
+    selectedStatus,
+    searchQuery,
+  ]);
 
   const loadMedia = useCallback(async () => {
     const requestId = ++catalogRequestId.current;
