@@ -1,0 +1,1915 @@
+<!-- Events (/events) -->
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Events — Urban Cowboy Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1F5E3B',
+        'on-success': '#FFFFFF',
+        'success-container': '#D9F0E2',
+        'on-success-container': '#0D3B22',
+        'warning': '#8A5300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FDEBD0',
+        'on-warning-container': '#4D2C00',
+        'light-primary': '#6E2C12',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#8C4227',
+        'light-on-primary-container': '#FFBFAA',
+        'light-secondary': '#7D5447',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFC8B6',
+        'light-on-secondary-container': '#49281C',
+        'light-tertiary': '#00484C',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#006267',
+        'light-on-tertiary-container': '#91DBE0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F6',
+        'light-on-background': '#221A17',
+        'light-surface': '#FFF8F6',
+        'light-surface-dim': '#E6D7D2',
+        'light-surface-bright': '#FFF8F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF1ED',
+        'light-surface-container': '#FBEAE6',
+        'light-surface-container-high': '#F5E5E0',
+        'light-surface-container-highest': '#EFDFDA',
+        'light-on-surface': '#221A17',
+        'light-surface-variant': '#F7DDD5',
+        'light-on-surface-variant': '#54433D',
+        'light-outline': '#87736C',
+        'light-outline-variant': '#DAC1BA',
+        'light-inverse-surface': '#382E2B',
+        'light-inverse-on-surface': '#FEEDE9',
+        'light-inverse-primary': '#FFB59C',
+        'dark-primary': '#FFB59C',
+        'dark-on-primary': '#591C04',
+        'dark-primary-container': '#8C4227',
+        'dark-on-primary-container': '#FFBFAA',
+        'dark-secondary': '#F0BBA9',
+        'dark-on-secondary': '#49281C',
+        'dark-secondary-container': '#633D31',
+        'dark-on-secondary-container': '#DDA999',
+        'dark-tertiary': '#89D3D8',
+        'dark-on-tertiary': '#00373A',
+        'dark-tertiary-container': '#006267',
+        'dark-on-tertiary-container': '#91DBE0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#19120F',
+        'dark-on-background': '#EFDFDA',
+        'dark-surface': '#19120F',
+        'dark-surface-dim': '#19120F',
+        'dark-surface-bright': '#413734',
+        'dark-surface-container-lowest': '#140D0A',
+        'dark-surface-container-low': '#221A17',
+        'dark-surface-container': '#261E1B',
+        'dark-surface-container-high': '#312825',
+        'dark-surface-container-highest': '#3C3330',
+        'dark-on-surface': '#EFDFDA',
+        'dark-surface-variant': '#54433D',
+        'dark-on-surface-variant': '#DAC1BA',
+        'dark-outline': '#A28C85',
+        'dark-outline-variant': '#54433D',
+        'dark-inverse-surface': '#EFDFDA',
+        'dark-inverse-on-surface': '#382E2B',
+        'dark-inverse-primary': '#95492D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair"', 'sans-serif'],
+        'headline': ['"Playfair"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Navigation Rail -->
+    <aside class="w-64 shrink-0 min-h-[1024px] border-r border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Brand Identity -->
+        <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline-variant">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Urban Cowboy</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Booking Engine Admin</span>
+        </div>
+
+        <!-- Active Location Scope -->
+        <div class="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Active Scope</span>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Catskills Lodge</span>
+            <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">cabin</span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">loc-catskills</span>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Admin sections" class="flex flex-col gap-gutter-xs">
+          <a href="#reservations" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Reservations</span>
+          </a>
+          <a href="#rooms" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bed</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Rooms &amp; Suites</span>
+          </a>
+          <a href="#outlets" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Outlets</span>
+          </a>
+          <a href="#events" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">music_note</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Events</span>
+          </a>
+          <a href="#local-insights" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">explore</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Local Insights</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Operator Footer -->
+      <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Elena Vance</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Experience Director</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 p-page-margin">
+      <div class="max-w-5xl mx-auto flex flex-col gap-gutter-xl">
+
+        <!-- Page Header -->
+        <header class="flex flex-wrap items-end justify-between gap-gutter-lg pb-gutter-lg border-b border-light-outline-variant">
+          <div class="flex flex-col gap-gutter-xs max-w-prose">
+            <div class="flex items-center gap-gutter-sm">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary">/events</span>
+              <span class="text-light-outline-variant" aria-hidden="true">·</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Scoped to loc-catskills (portfolio default)</span>
+            </div>
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Events &amp; Programming</h1>
+            <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Manage property-scoped live music sessions, communal dinners, seasonal gatherings, and recurring schedules.
+            </p>
+          </div>
+
+          <!-- COMPONENT: button-with-icon -->
+          <button id="new-event-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">New Event</span>
+          </button>
+        </header>
+
+        <!-- Quick-Select Scheduled Events (GET /api/admin/events) -->
+        <section aria-labelledby="quick-select-heading" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <h2 id="quick-select-heading" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Scheduled Events</h2>
+              <div class="flex items-center gap-gutter-xs" role="group" aria-label="Filter by property scope">
+                <button type="button" data-scope-filter="all" aria-pressed="true" class="scope-filter-btn px-gutter-sm py-gutter-xs rounded-sm border border-light-primary bg-light-primary text-light-on-primary font-label text-label-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">All (4)</button>
+                <button type="button" data-scope-filter="onsite" aria-pressed="false" class="scope-filter-btn px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-sm hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">On-Property (3)</button>
+                <button type="button" data-scope-filter="offsite" aria-pressed="false" class="scope-filter-btn px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-sm hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">Off-Property (1)</button>
+              </div>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">GET /api/admin/events · 4 items</span>
+          </div>
+
+          <div id="event-quick-select" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+            <!-- Quick-select buttons populated/handled via JS -->
+            <button type="button" data-event-id="evt-catskills-01" data-venue-scope="onsite" class="event-select-btn h-full text-left rounded-md border border-light-primary bg-light-surface-container-lowest p-gutter-md flex flex-col justify-between gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Fireside Honky Tonk</span>
+                <span data-design-text-token="label-sm" class="shrink-0 px-gutter-sm py-gutter-xs rounded-sm bg-success-container text-on-success-container font-label text-label-sm">published</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="whitespace-nowrap shrink-0 px-gutter-xs py-gutter-xs rounded-sm bg-light-surface-container-low text-light-tertiary font-label text-label-sm">On-Property</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Weekly · 19:30</span>
+              </div>
+            </button>
+
+            <button type="button" data-event-id="evt-catskills-02" data-venue-scope="onsite" class="event-select-btn h-full text-left rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col justify-between gap-gutter-sm hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Long-Table Harvest Dinner</span>
+                <span data-design-text-token="label-sm" class="shrink-0 px-gutter-sm py-gutter-xs rounded-sm bg-success-container text-on-success-container font-label text-label-sm">published</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="whitespace-nowrap shrink-0 px-gutter-xs py-gutter-xs rounded-sm bg-light-surface-container-low text-light-tertiary font-label text-label-sm">On-Property</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Oct 18 · 18:00</span>
+              </div>
+            </button>
+
+            <button type="button" data-event-id="evt-catskills-03" data-venue-scope="offsite" class="event-select-btn h-full text-left rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col justify-between gap-gutter-sm hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Rondout Acoustic Residency</span>
+                <span data-design-text-token="label-sm" class="shrink-0 px-gutter-sm py-gutter-xs rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm">draft</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="px-gutter-xs py-gutter-xs rounded-sm bg-light-surface-container text-light-primary font-label text-label-sm">Off-Property</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Weekly · 20:00</span>
+              </div>
+            </button>
+
+            <button type="button" data-event-id="evt-catskills-04" data-venue-scope="onsite" class="event-select-btn h-full text-left rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col justify-between gap-gutter-sm hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Solstice Cedar Sauna</span>
+                <span data-design-text-token="label-sm" class="shrink-0 px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-highest text-light-on-surface-variant font-label text-label-sm">archived</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="whitespace-nowrap shrink-0 px-gutter-xs py-gutter-xs rounded-sm bg-light-surface-container-low text-light-tertiary font-label text-label-sm">On-Property</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Dec 21 · 17:00</span>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- High-Level Reviewer Layout (At-a-Glance Readiness & Approval) -->
+        <section aria-labelledby="reviewer-heading" class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-20 h-14 rounded border border-light-outline-variant overflow-hidden bg-light-surface-container shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBxRZCo57mSFVAfciSGwdLuIyXDslTKaj-sFHn9skDiZZxOD1oxm9dRXeH0BQNXbPCyoZnuIs14UbgRFO1rsGavLylYKTE8NLFLhU03sAlQ5JPSGQKXrmpphC9Fmf-SXd3PVA4okT1SvbXkn0r34W07jDUoZrQnsnIIlHtDYgpv0Om7BBgWFWLgiQx1AoYgl1aAKxzCGHLheEBQbhd8W88xxLpsDJEw9CijEgNWfIE5iPOW5QyS9orxyogYdZg" alt="Fireside Honky Tonk cover" class="w-full h-full object-cover">
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex flex-wrap items-center gap-gutter-sm">
+                  <span data-design-text-token="label-sm" class="px-gutter-xs py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Reviewer Summary</span>
+                  <span id="reviewer-scope-pill" data-design-text-token="label-sm" class="px-gutter-xs py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-tertiary font-label text-label-sm">On-Property</span>
+                  <span id="reviewer-status-pill" data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-success-container text-on-success-container font-label text-label-sm">published</span>
+                </div>
+                <h2 id="reviewer-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Fireside Honky Tonk</h2>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button id="reviewer-flag-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">flag</span>
+                <span data-design-text-token="label-md">Request Edits</span>
+              </button>
+              <button id="reviewer-approve-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-tertiary text-light-on-tertiary font-label text-label-md hover:bg-light-tertiary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-tertiary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">verified</span>
+                <span data-design-text-token="label-md">Approve &amp; Publish</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+            <div class="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Schedule &amp; Series</span>
+              <span id="reviewer-schedule-val" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Weekly · Fri, Sat · 19:30</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">8 occurrences · 2h</span>
+            </div>
+            <div class="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Venue</span>
+              <span id="reviewer-venue-val" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">The Parlor &amp; Hearth</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">37 Alpine Rd, Big Indian</span>
+            </div>
+            <div class="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Third-Party Contact</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Jesse Hale</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Bandleader · jesse@halebooking.co</span>
+            </div>
+            <div class="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Feed &amp; Media</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Chronogram RSS</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Cover image + 2 links ready</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Event Editor Card (EventsAdminPanel) -->
+        <!-- COMPONENT: card-action -->
+        <form id="event-editor-form" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-xl">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 id="editor-mode-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Edit Event: Fireside Honky Tonk</h2>
+              <p id="editor-endpoint-hint" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">PUT /api/admin/events/evt-catskills-01</p>
+            </div>
+            <span id="save-toast" hidden data-design-text-token="label-md" class="px-gutter-md py-gutter-xs rounded-sm bg-success-container text-on-success-container font-label text-label-md">Saved to loc-catskills</span>
+          </header>
+
+          <!-- Section 1: Identity & Status -->
+          <fieldset class="flex flex-col gap-gutter-md">
+            <legend data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface mb-gutter-sm">Identity &amp; Status</legend>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+              <!-- COMPONENT: input-field-text -->
+              <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Event Title</span>
+                <input id="field-title" type="text" value="Fireside Honky Tonk" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Public title shown on property calendar</span>
+              </label>
+
+              <!-- COMPONENT: input-field-mono -->
+              <label data-component-id="input-field-mono" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Event Slug</span>
+                <input id="field-slug" type="text" value="fireside-honky-tonk" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">URL-safe identifier for this event</span>
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Location ID</span>
+                <input id="field-locationId" type="text" value="loc-catskills" readonly class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Status</span>
+                <select id="field-status" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                  <option value="draft">draft</option>
+                  <option value="published" selected>published</option>
+                  <option value="archived">archived</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Section 1b: Event Imagery (media-asset-cover component) -->
+          <fieldset class="flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm mb-gutter-sm">
+              <legend data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Event Imagery</legend>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Used on property calendar cards, pre-arrival emails, and event detail pages.</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-stretch">
+              <!-- COMPONENT: media-asset-cover -->
+              <div data-component-id="media-asset-cover" data-component-type="card" data-component-variant="cover-uploader" class="md:col-span-7 rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Cover Image</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">16:9 · 2400×1350</span>
+                  </div>
+                  <div class="flex items-center gap-gutter-xs">
+                    <button type="button" class="event-media-btn px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">Replace</button>
+                    <button type="button" class="event-media-btn px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error font-label text-label-sm hover:bg-light-error-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-error transition-colors duration-state-change ease-state-change">Remove</button>
+                  </div>
+                </div>
+
+                <div class="overflow-hidden rounded border border-light-outline-variant bg-light-surface-container">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBxRZCo57mSFVAfciSGwdLuIyXDslTKaj-sFHn9skDiZZxOD1oxm9dRXeH0BQNXbPCyoZnuIs14UbgRFO1rsGavLylYKTE8NLFLhU03sAlQ5JPSGQKXrmpphC9Fmf-SXd3PVA4okT1SvbXkn0r34W07jDUoZrQnsnIIlHtDYgpv0Om7BBgWFWLgiQx1AoYgl1aAKxzCGHLheEBQbhd8W88xxLpsDJEw9CijEgNWfIE5iPOW5QyS9orxyogYdZg" alt="Acoustic live music session beside the hearth in The Parlor" class="w-full h-44 object-cover">
+                </div>
+
+                <label class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Alt Text &amp; Accessibility Caption</span>
+                  <input type="text" value="Acoustic live music session beside the hearth in The Parlor" class="w-full px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                </label>
+              </div>
+
+              <button id="event-media-dropzone" type="button" class="md:col-span-5 rounded border border-dashed border-light-outline bg-light-surface-container-low p-gutter-lg flex flex-col items-center justify-center gap-gutter-sm text-center hover:bg-light-surface-container hover:border-light-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-headline-sm text-light-primary" aria-hidden="true">add_photo_alternate</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Upload artist photo or pick from Media Library</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">JPG, PNG, or WebP · 16:9 recommended</span>
+              </button>
+            </div>
+          </fieldset>
+
+          <!-- Section 2: Venue Details (On-Property vs. Off-Property) -->
+          <fieldset class="flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm mb-gutter-sm">
+              <legend data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Venue &amp; Property Scope</legend>
+              <span id="venue-scope-badge" data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-tertiary font-label text-label-sm">On-Property Activity</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Venue Type</span>
+                <select id="field-venueType" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                  <option value="onsite" selected>onsite (On-Property)</option>
+                  <option value="offsite">offsite (Off-Property Partner)</option>
+                  <option value="custom">custom</option>
+                  <option value="unknown">unknown</option>
+                </select>
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Venue Name</span>
+                <input id="field-venueName" type="text" value="The Parlor &amp; Hearth" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Venue Address</span>
+                <input id="field-venueAddress" type="text" value="37 Alpine Rd, Big Indian, NY 12410" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Section 3: Schedule & Series Configuration -->
+          <fieldset class="flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant">
+            <legend data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface mb-gutter-sm">Schedule &amp; Series Configuration</legend>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg">
+              <!-- COMPONENT: input-field-icon -->
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="md:col-span-5 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Starts At (ISO Timestamp)</span>
+                <div class="relative flex items-center">
+                  <span aria-hidden="true" class="material-symbols-outlined text-title-lg text-light-on-surface-variant absolute left-3 pointer-events-none">schedule</span>
+                  <input id="field-startsAt" type="text" value="2026-12-25T19:30:00-05:00" class="w-full pl-10 pr-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-md tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                </div>
+              </label>
+
+              <label class="md:col-span-3 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Recurrence Type</span>
+                <select id="field-recurrenceType" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                  <option value="one_time">one_time</option>
+                  <option value="daily">daily</option>
+                  <option value="weekly" selected>weekly</option>
+                  <option value="monthly">monthly</option>
+                </select>
+              </label>
+
+              <label class="md:col-span-2 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Duration</span>
+                <select class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                  <option value="90m">90 min</option>
+                  <option value="2h" selected>2 hours</option>
+                  <option value="3h">3 hours</option>
+                </select>
+              </label>
+
+              <label class="md:col-span-2 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Series Count</span>
+                <input type="number" value="8" min="1" max="52" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-md tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              </label>
+            </div>
+
+            <!-- Selectable Weekday Pills (visible when recurrenceType === weekly) -->
+            <div id="weekdays-container" class="flex flex-col gap-gutter-sm pt-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Repeat on Weekdays (0–6)</span>
+              <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Weekdays">
+                <button type="button" data-weekday="0" aria-pressed="false" class="weekday-pill px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change"><span data-design-text-token="label-md">Sun</span></button>
+                <button type="button" data-weekday="1" aria-pressed="false" class="weekday-pill px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change"><span data-design-text-token="label-md">Mon</span></button>
+                <button type="button" data-weekday="2" aria-pressed="false" class="weekday-pill px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change"><span data-design-text-token="label-md">Tue</span></button>
+                <button type="button" data-weekday="3" aria-pressed="false" class="weekday-pill px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change"><span data-design-text-token="label-md">Wed</span></button>
+                <button type="button" data-weekday="4" aria-pressed="false" class="weekday-pill px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change"><span data-design-text-token="label-md">Thu</span></button>
+                <button type="button" data-weekday="5" aria-pressed="true" class="weekday-pill px-gutter-md py-gutter-xs rounded-sm border border-light-primary bg-light-primary text-light-on-primary font-label text-label-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change"><span data-design-text-token="label-md">Fri</span></button>
+                <button type="button" data-weekday="6" aria-pressed="true" class="weekday-pill px-gutter-md py-gutter-xs rounded-sm border border-light-primary bg-light-primary text-light-on-primary font-label text-label-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change"><span data-design-text-token="label-md">Sat</span></button>
+              </div>
+            </div>
+
+            <!-- Upcoming Series Occurrences Preview -->
+            <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Upcoming Calendar Dates (click to skip an exception)</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">4 of 4 active</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <button type="button" aria-pressed="true" class="series-date-btn px-gutter-md py-gutter-xs rounded-sm border border-light-tertiary bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-sm tabular-nums hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-tertiary transition-colors duration-state-change ease-state-change">Fri Dec 25 · 19:30</button>
+                <button type="button" aria-pressed="true" class="series-date-btn px-gutter-md py-gutter-xs rounded-sm border border-light-tertiary bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-sm tabular-nums hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-tertiary transition-colors duration-state-change ease-state-change">Sat Dec 26 · 19:30</button>
+                <button type="button" aria-pressed="true" class="series-date-btn px-gutter-md py-gutter-xs rounded-sm border border-light-tertiary bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-sm tabular-nums hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-tertiary transition-colors duration-state-change ease-state-change">Fri Jan 01 · 19:30</button>
+                <button type="button" aria-pressed="true" class="series-date-btn px-gutter-md py-gutter-xs rounded-sm border border-light-tertiary bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-sm tabular-nums hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-tertiary transition-colors duration-state-change ease-state-change">Sat Jan 02 · 19:30</button>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Section 4: External Content Feeds & Enrichment -->
+          <fieldset class="flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <legend data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">External Content Feeds &amp; Enrichment</legend>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Tap into external calendars or editorial feeds to augment artist bios, ticket links, and venue notes.</span>
+              </div>
+              <button id="pull-feed-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">sync</span>
+                <span data-design-text-token="label-md">Pull &amp; Enrich</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg">
+              <label class="md:col-span-4 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">External Feed Source</span>
+                <select id="field-feedSource" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                  <option value="chronogram" selected>Chronogram Hudson Valley RSS</option>
+                  <option value="eventbrite">Eventbrite Organizer API</option>
+                  <option value="ical">Partner Venue iCal Feed</option>
+                  <option value="local-insight">Linked Local Insight Record</option>
+                  <option value="none">Manual Only (No Feed)</option>
+                </select>
+              </label>
+
+              <label class="md:col-span-4 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Source URL or Feed ID</span>
+                <input id="field-feedUrl" type="url" value="https://www.chronogram.com/hudsonvalley/fireside-honky-tonk/Event" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              </label>
+
+              <label class="md:col-span-4 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Enrichment Mode</span>
+                <select class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                  <option value="augment" selected>Augment copy &amp; links</option>
+                  <option value="full-sync">Sync schedule + copy</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-success-container text-on-success-container font-label text-label-sm">Synced 2h ago</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Enriched fields: Artist lineup blurb, external RSVP link, and parking advisory.</span>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">source: chronogram_rss</span>
+            </div>
+          </fieldset>
+
+          <!-- Section 5: Third-Party Contacts & Linked Sources -->
+          <fieldset class="flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <legend data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Third-Party Contacts &amp; Linked Sources</legend>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Attach talent, promoters, or off-property partner contacts and external reference links.</span>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <button id="add-contact-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">person_add</span>
+                  <span data-design-text-token="label-md">Add Contact</span>
+                </button>
+                <button id="add-source-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_link</span>
+                  <span data-design-text-token="label-md">Link Source</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+              <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Jesse Hale</span>
+                  <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Bandleader / Booking</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">jesse@halebooking.co · (845) 555-0194</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Confirms setlist and acoustic load-in 48h prior.</span>
+              </div>
+
+              <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Artist Press Kit &amp; RSVP Link</span>
+                  <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-tertiary font-label text-label-sm">Linked Source</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary">https://halebooking.co/press/fireside-sessions</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Pulled into guest portal event card and pre-arrival email.</span>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Footer Actions -->
+          <footer class="pt-gutter-lg border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Mounted via EventsAdminPanel (OutletEventPanel.tsx)</span>
+            <div class="flex items-center gap-gutter-sm">
+              <!-- COMPONENT: button-secondary -->
+              <button id="reset-event-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">Discard Changes</span>
+              </button>
+
+              <!-- COMPONENT: button-primary -->
+              <button id="save-event-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">Save Event</span>
+              </button>
+            </div>
+          </footer>
+        </form>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const eventsData = {
+        'evt-catskills-01': {
+          title: 'Fireside Honky Tonk',
+          slug: 'fireside-honky-tonk',
+          locationId: 'loc-catskills',
+          status: 'published',
+          venueType: 'onsite',
+          venueName: 'The Parlor & Hearth',
+          venueAddress: '37 Alpine Rd, Big Indian, NY 12410',
+          startsAt: '2026-12-25T19:30:00-05:00',
+          recurrenceType: 'weekly',
+          weekdays: [5, 6]
+        },
+        'evt-catskills-02': {
+          title: 'Long-Table Harvest Dinner',
+          slug: 'long-table-harvest-dinner',
+          locationId: 'loc-catskills',
+          status: 'published',
+          venueType: 'onsite',
+          venueName: 'The Dining Barn',
+          venueAddress: '37 Alpine Rd, Big Indian, NY 12410',
+          startsAt: '2026-10-18T18:00:00-04:00',
+          recurrenceType: 'one_time',
+          weekdays: []
+        },
+        'evt-catskills-03': {
+          title: 'Rondout Acoustic Residency',
+          slug: 'rondout-acoustic-residency',
+          locationId: 'loc-catskills',
+          status: 'draft',
+          venueType: 'offsite',
+          venueName: 'Esopus Creek Boathouse',
+          venueAddress: '112 Creekside Ln, Phoenicia, NY 12464',
+          startsAt: '2026-12-31T20:00:00-05:00',
+          recurrenceType: 'weekly',
+          weekdays: [4]
+        },
+        'evt-catskills-04': {
+          title: 'Solstice Cedar Sauna',
+          slug: 'solstice-cedar-sauna',
+          locationId: 'loc-catskills',
+          status: 'archived',
+          venueType: 'onsite',
+          venueName: 'Creekside Cedar Deck',
+          venueAddress: '37 Alpine Rd, Big Indian, NY 12410',
+          startsAt: '2026-12-21T17:00:00-05:00',
+          recurrenceType: 'one_time',
+          weekdays: []
+        }
+      };
+
+      let selectedId = 'evt-catskills-01';
+
+      const form = document.getElementById('event-editor-form');
+      const heading = document.getElementById('editor-mode-heading');
+      const endpointHint = document.getElementById('editor-endpoint-hint');
+      const saveToast = document.getElementById('save-toast');
+      const recurrenceSelect = document.getElementById('field-recurrenceType');
+      const weekdaysContainer = document.getElementById('weekdays-container');
+      const weekdayPills = document.querySelectorAll('.weekday-pill');
+      const selectBtns = document.querySelectorAll('.event-select-btn');
+
+      function setWeekdayPills(activeDays) {
+        weekdayPills.forEach((pill) => {
+          const day = Number(pill.dataset.weekday);
+          const isSelected = activeDays.includes(day);
+          pill.setAttribute('aria-pressed', String(isSelected));
+          pill.classList.toggle('border-light-primary', isSelected);
+          pill.classList.toggle('bg-light-primary', isSelected);
+          pill.classList.toggle('text-light-on-primary', isSelected);
+          pill.classList.toggle('border-light-outline-variant', !isSelected);
+          pill.classList.toggle('bg-light-surface-container-lowest', !isSelected);
+          pill.classList.toggle('text-light-on-surface-variant', !isSelected);
+        });
+      }
+
+      function syncWeekdaysVisibility() {
+        weekdaysContainer.hidden = recurrenceSelect.value !== 'weekly';
+      }
+
+      function loadEvent(id) {
+        selectedId = id;
+        const ev = eventsData[id];
+        if (!ev) return;
+
+        document.getElementById('field-title').value = ev.title;
+        document.getElementById('field-slug').value = ev.slug;
+        document.getElementById('field-locationId').value = ev.locationId;
+        document.getElementById('field-status').value = ev.status;
+        document.getElementById('field-venueType').value = ev.venueType;
+        document.getElementById('field-venueName').value = ev.venueName;
+        document.getElementById('field-venueAddress').value = ev.venueAddress;
+        document.getElementById('field-startsAt').value = ev.startsAt;
+        recurrenceSelect.value = ev.recurrenceType;
+
+        setWeekdayPills(ev.weekdays);
+        syncWeekdaysVisibility();
+
+        heading.textContent = 'Edit Event: ' + ev.title;
+        endpointHint.textContent = 'PUT /api/admin/events/' + id;
+        saveToast.hidden = true;
+
+        selectBtns.forEach((btn) => {
+          const active = btn.dataset.eventId === id;
+          btn.classList.toggle('border-light-primary', active);
+          btn.classList.toggle('border-light-outline-variant', !active);
+        });
+      }
+
+      selectBtns.forEach((btn) => {
+        btn.addEventListener('click', () => loadEvent(btn.dataset.eventId));
+      });
+
+      document.getElementById('new-event-btn').addEventListener('click', () => {
+        selectedId = null;
+        document.getElementById('field-title').value = '';
+        document.getElementById('field-slug').value = '';
+        document.getElementById('field-locationId').value = 'loc-catskills';
+        document.getElementById('field-status').value = 'draft';
+        document.getElementById('field-venueType').value = 'onsite';
+        document.getElementById('field-venueName').value = '';
+        document.getElementById('field-venueAddress').value = '';
+        document.getElementById('field-startsAt').value = '2027-01-09T19:00:00-05:00';
+        recurrenceSelect.value = 'weekly';
+        setWeekdayPills([5]);
+        syncWeekdaysVisibility();
+        heading.textContent = 'Create New Event';
+        endpointHint.textContent = 'POST /api/admin/events';
+        saveToast.hidden = true;
+        selectBtns.forEach((btn) => {
+          btn.classList.remove('border-light-primary');
+          btn.classList.add('border-light-outline-variant');
+        });
+      });
+
+      recurrenceSelect.addEventListener('change', syncWeekdaysVisibility);
+
+      weekdayPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const currentlySelected = pill.getAttribute('aria-pressed') === 'true';
+          const next = !currentlySelected;
+          pill.setAttribute('aria-pressed', String(next));
+          pill.classList.toggle('border-light-primary', next);
+          pill.classList.toggle('bg-light-primary', next);
+          pill.classList.toggle('text-light-on-primary', next);
+          pill.classList.toggle('border-light-outline-variant', !next);
+          pill.classList.toggle('bg-light-surface-container-lowest', !next);
+          pill.classList.toggle('text-light-on-surface-variant', !next);
+        });
+      });
+
+      document.getElementById('reset-event-btn').addEventListener('click', () => {
+        if (selectedId) loadEvent(selectedId);
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        saveToast.textContent = selectedId ? 'Updated ' + selectedId : 'Created event in loc-catskills';
+        saveToast.hidden = false;
+      });
+
+      const scopeFilterBtns = document.querySelectorAll('.scope-filter-btn');
+      scopeFilterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const filter = btn.dataset.scopeFilter;
+          scopeFilterBtns.forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', String(active));
+            b.classList.toggle('border-light-primary', active);
+            b.classList.toggle('bg-light-primary', active);
+            b.classList.toggle('text-light-on-primary', active);
+            b.classList.toggle('border-light-outline-variant', !active);
+            b.classList.toggle('bg-light-surface-container-lowest', !active);
+            b.classList.toggle('text-light-on-surface-variant', !active);
+          });
+          selectBtns.forEach((card) => {
+            card.hidden = filter !== 'all' && card.dataset.venueScope !== filter;
+          });
+        });
+      });
+
+      const venueTypeSelect = document.getElementById('field-venueType');
+      const venueScopeBadge = document.getElementById('venue-scope-badge');
+      function syncVenueBadge() {
+        const val = venueTypeSelect.value;
+        if (val === 'onsite') {
+          venueScopeBadge.textContent = 'On-Property Activity';
+          venueScopeBadge.className = 'px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-tertiary font-label text-label-sm';
+        } else if (val === 'offsite') {
+          venueScopeBadge.textContent = 'Off-Property Partner';
+          venueScopeBadge.className = 'px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container border border-light-outline-variant text-light-primary font-label text-label-sm';
+        } else {
+          venueScopeBadge.textContent = 'Custom / Unassigned Venue';
+          venueScopeBadge.className = 'px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm';
+        }
+      }
+      venueTypeSelect.addEventListener('change', syncVenueBadge);
+
+      document.querySelectorAll('.series-date-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const active = btn.getAttribute('aria-pressed') !== 'true';
+          btn.setAttribute('aria-pressed', String(active));
+          btn.classList.toggle('border-light-tertiary', active);
+          btn.classList.toggle('text-light-on-surface', active);
+          btn.classList.toggle('border-light-outline-variant', !active);
+          btn.classList.toggle('text-light-on-surface-variant', !active);
+          btn.classList.toggle('line-through', !active);
+        });
+      });
+
+      document.getElementById('pull-feed-btn').addEventListener('click', () => {
+        saveToast.textContent = 'Enriched from external feed';
+        saveToast.hidden = false;
+      });
+
+      const reviewerStatusPill = document.getElementById('reviewer-status-pill');
+      document.getElementById('reviewer-approve-btn').addEventListener('click', () => {
+        document.getElementById('field-status').value = 'published';
+        reviewerStatusPill.textContent = 'published';
+        reviewerStatusPill.className = 'px-gutter-sm py-gutter-xs rounded-sm bg-success-container text-on-success-container font-label text-label-sm';
+        saveToast.textContent = 'Approved & published';
+        saveToast.hidden = false;
+      });
+
+      document.getElementById('reviewer-flag-btn').addEventListener('click', () => {
+        document.getElementById('field-status').value = 'draft';
+        reviewerStatusPill.textContent = 'draft';
+        reviewerStatusPill.className = 'px-gutter-sm py-gutter-xs rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm';
+        saveToast.textContent = 'Moved to draft for edits';
+        saveToast.hidden = false;
+      });
+
+      document.getElementById('add-contact-btn').addEventListener('click', () => {
+        saveToast.textContent = 'Ready to attach third-party contact';
+        saveToast.hidden = false;
+      });
+
+      document.getElementById('add-source-btn').addEventListener('click', () => {
+        saveToast.textContent = 'Ready to link external source';
+        saveToast.hidden = false;
+      });
+
+      document.getElementById('event-media-dropzone').addEventListener('click', () => {
+        saveToast.textContent = 'Media library picker ready';
+        saveToast.hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>
+
+<!-- Local Insights (/local-insights) -->
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Local Insights — Urban Cowboy Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1F5E3B',
+        'on-success': '#FFFFFF',
+        'success-container': '#D9F0E2',
+        'on-success-container': '#0D3B22',
+        'warning': '#8A5300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FDEBD0',
+        'on-warning-container': '#4D2C00',
+        'light-primary': '#6E2C12',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#8C4227',
+        'light-on-primary-container': '#FFBFAA',
+        'light-secondary': '#7D5447',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFC8B6',
+        'light-on-secondary-container': '#49281C',
+        'light-tertiary': '#00484C',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#006267',
+        'light-on-tertiary-container': '#91DBE0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F6',
+        'light-on-background': '#221A17',
+        'light-surface': '#FFF8F6',
+        'light-surface-dim': '#E6D7D2',
+        'light-surface-bright': '#FFF8F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF1ED',
+        'light-surface-container': '#FBEAE6',
+        'light-surface-container-high': '#F5E5E0',
+        'light-surface-container-highest': '#EFDFDA',
+        'light-on-surface': '#221A17',
+        'light-surface-variant': '#F7DDD5',
+        'light-on-surface-variant': '#54433D',
+        'light-outline': '#87736C',
+        'light-outline-variant': '#DAC1BA',
+        'light-inverse-surface': '#382E2B',
+        'light-inverse-on-surface': '#FEEDE9',
+        'light-inverse-primary': '#FFB59C',
+        'dark-primary': '#FFB59C',
+        'dark-on-primary': '#591C04',
+        'dark-primary-container': '#8C4227',
+        'dark-on-primary-container': '#FFBFAA',
+        'dark-secondary': '#F0BBA9',
+        'dark-on-secondary': '#49281C',
+        'dark-secondary-container': '#633D31',
+        'dark-on-secondary-container': '#DDA999',
+        'dark-tertiary': '#89D3D8',
+        'dark-on-tertiary': '#00373A',
+        'dark-tertiary-container': '#006267',
+        'dark-on-tertiary-container': '#91DBE0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#19120F',
+        'dark-on-background': '#EFDFDA',
+        'dark-surface': '#19120F',
+        'dark-surface-dim': '#19120F',
+        'dark-surface-bright': '#413734',
+        'dark-surface-container-lowest': '#140D0A',
+        'dark-surface-container-low': '#221A17',
+        'dark-surface-container': '#261E1B',
+        'dark-surface-container-high': '#312825',
+        'dark-surface-container-highest': '#3C3330',
+        'dark-on-surface': '#EFDFDA',
+        'dark-surface-variant': '#54433D',
+        'dark-on-surface-variant': '#DAC1BA',
+        'dark-outline': '#A28C85',
+        'dark-outline-variant': '#54433D',
+        'dark-inverse-surface': '#EFDFDA',
+        'dark-inverse-on-surface': '#382E2B',
+        'dark-inverse-primary': '#95492D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair"', 'sans-serif'],
+        'headline': ['"Playfair"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Navigation Rail -->
+    <aside class="w-64 shrink-0 min-h-[1024px] border-r border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Brand Identity -->
+        <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline-variant">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Urban Cowboy</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Booking Engine Admin</span>
+        </div>
+
+        <!-- Active Property Scope -->
+        <div class="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Active Scope</span>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Catskills Lodge</span>
+            <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">cabin</span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">loc-catskills</span>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Admin sections" class="flex flex-col gap-gutter-xs">
+          <a href="#reservations" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Reservations</span>
+          </a>
+          <a href="#rooms" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bed</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Rooms &amp; Suites</span>
+          </a>
+          <a href="#outlets" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Outlets</span>
+          </a>
+          <a href="#events" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">music_note</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Events</span>
+          </a>
+          <a href="#local-insights" aria-current="page" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">explore</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Local Insights</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Operator Footer -->
+      <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Elena Vance</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Experience Director</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 p-page-margin">
+      <div class="max-w-5xl mx-auto flex flex-col gap-gutter-xl">
+
+        <!-- Page Header -->
+        <header class="flex flex-wrap items-end justify-between gap-gutter-lg pb-gutter-lg border-b border-light-outline-variant">
+          <div class="flex flex-col gap-gutter-xs max-w-prose">
+            <div class="flex items-center gap-gutter-sm">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary">/local-insights</span>
+              <span class="text-light-outline-variant" aria-hidden="true">·</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Catskills Lodge · Reusable Content Sources</span>
+            </div>
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Local Insights</h1>
+            <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Evergreen neighborhood guides, swimming holes, trailheads, and local recommendations for Catskills Lodge guests.
+            </p>
+          </div>
+
+          <!-- COMPONENT: button-with-icon -->
+          <a href="../local-insights-detail/LocalInsightDetail.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">New Local Insight</span>
+          </a>
+        </header>
+
+        <!-- Filter & Catalog Summary Bar -->
+        <section aria-label="Filter local insights" class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Filter by status">
+            <button type="button" data-status-filter="all" aria-pressed="true" class="insight-filter-btn px-gutter-md py-gutter-xs rounded-sm border border-light-primary bg-light-primary text-light-on-primary font-label text-label-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">All (3)</button>
+            <button type="button" data-status-filter="active" aria-pressed="false" class="insight-filter-btn px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">Active (2)</button>
+            <button type="button" data-status-filter="draft" aria-pressed="false" class="insight-filter-btn px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">Draft (1)</button>
+          </div>
+        </section>
+
+        <!-- Single-Property Reusable Content Sources -->
+        <section aria-labelledby="insights-list-heading" class="flex flex-col gap-gutter-md">
+          <h2 id="insights-list-heading" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Catskills Lodge Content Sources</h2>
+
+          <div id="insights-list" class="flex flex-col gap-gutter-md">
+
+            <!-- Insight 1: Peekamoose Blue Hole -->
+            <!-- COMPONENT: card-outlined -->
+            <article data-status="active" data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="insight-card rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-col md:flex-row gap-gutter-lg items-start">
+                <a href="../local-insights-detail/LocalInsightDetail.html" class="w-full md:w-48 h-32 rounded border border-light-outline-variant overflow-hidden bg-light-surface-container shrink-0 block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDqP_ch8D1Ts_G3AoPpUMfuQ2Gi3sSs6QdMSxMukyX2n0FuYuFX39YDg_gjc3tlDG0zx5waMh07YelukqJ1BTuxlyqOzyr4HbrkgLvA01K4iILWFtIwLJ7qL5sBgeQCVaXMpXZJmevd1CCUb9qqDRLuFSf8aEbhZj7mJuMmtIpI3O3NkkNcKwkkBvnt3Wd-NwzSt-vn5srZt-prx7yeR6MJtjZj7n4v6OQ4X7g-BL0-blijlGjBq_vuWw" alt="Peekamoose Blue Hole emerald swimming basin" class="w-full h-full object-cover">
+                </a>
+
+                <div class="flex-1 min-w-0 flex flex-col gap-gutter-sm">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Peekamoose Blue Hole</h3>
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Swimming Hole</span>
+                  </div>
+
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant max-w-prose">Spring-fed emerald swimming hole along Rondout Creek, 22 minutes from Big Indian.</p>
+
+                  <div class="flex flex-wrap items-center gap-gutter-xs pt-gutter-xs">
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low text-light-primary font-label text-label-sm">Cold-Plunge &amp; Wellness</span>
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low text-light-primary font-label text-label-sm">Trail &amp; Nature Seekers</span>
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low text-light-primary font-label text-label-sm">Slow-Morning Couples</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-end">
+                <a href="../local-insights-detail/LocalInsightDetail.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-primary bg-light-surface-container-lowest text-light-primary font-label text-label-md hover:bg-light-primary hover:text-light-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-md">Edit Content &amp; Media</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </div>
+            </article>
+
+            <!-- Insight 2: Slide Mountain Wilderness Trail -->
+            <article data-status="active" data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="insight-card rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-col md:flex-row gap-gutter-lg items-start">
+                <a href="../local-insights-detail/LocalInsightDetail.html" class="w-full md:w-48 h-32 rounded border border-light-outline-variant overflow-hidden bg-light-surface-container shrink-0 block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBfiOGBFk9pOZQLHOLDvi6UZrKPz0C3jT1ZN2CHlep-DFCwXiKb3hJSjZ3qAArsP-bVUXEQdQu2uGep92nL0Kox9h8nUkpnMX6XMBHU2D0Tlb66dx7NAiIhWqq9yuk6t0XmVUA8OEynvnK3CNQdYOkO_ofrJgIVfkie3TzIL_YgK6CELdiHgJrBsmKsM5Kg78hBnFRbkQaZLsGodQK_hLPDLSw3-eZeSXP8dNeGHPgCC8A8jlnTxl4Xyg" alt="Slide Mountain forested trailhead approach" class="w-full h-full object-cover">
+                </a>
+
+                <div class="flex-1 min-w-0 flex flex-col gap-gutter-sm">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Slide Mountain Wilderness Trail</h3>
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Trailhead</span>
+                  </div>
+
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant max-w-prose">High-elevation Catskills ridge hike with panoramic spruce-fir views, 14 minutes up Oliverea Rd.</p>
+
+                  <div class="flex flex-wrap items-center gap-gutter-xs pt-gutter-xs">
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low text-light-primary font-label text-label-sm">Trail &amp; Nature Seekers</span>
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low text-light-primary font-label text-label-sm">Solo Writers &amp; Creatives</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-end">
+                <a href="../local-insights-detail/LocalInsightDetail.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-primary bg-light-surface-container-lowest text-light-primary font-label text-label-md hover:bg-light-primary hover:text-light-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-md">Edit Content &amp; Media</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </div>
+            </article>
+
+            <!-- Insight 3: Phoenicia Diner & Provisions -->
+            <article data-status="draft" data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="insight-card rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-col md:flex-row gap-gutter-lg items-start">
+                <a href="../local-insights-detail/LocalInsightDetail.html" class="w-full md:w-48 h-32 rounded border border-dashed border-light-outline bg-light-surface-container-low shrink-0 flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant hover:border-light-primary hover:text-light-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">add_photo_alternate</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Add Cover Photo</span>
+                </a>
+
+                <div class="flex-1 min-w-0 flex flex-col gap-gutter-sm">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Phoenicia Diner &amp; Provisions</h3>
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Dining &amp; Provisions</span>
+                  </div>
+
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant max-w-prose">Classic Catskills roadside diner known for smoked trout hash, locally roasted coffee, and pantry provisions.</p>
+
+                  <div class="flex flex-wrap items-center gap-gutter-xs pt-gutter-xs">
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low text-light-primary font-label text-label-sm">Culinary &amp; Provisions</span>
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low text-light-primary font-label text-label-sm">Slow-Morning Couples</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-end">
+                <a href="../local-insights-detail/LocalInsightDetail.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-primary bg-light-surface-container-lowest text-light-primary font-label text-label-md hover:bg-light-primary hover:text-light-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-md">Edit Content &amp; Media</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </div>
+            </article>
+
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const filterBtns = document.querySelectorAll('.insight-filter-btn');
+      const cards = document.querySelectorAll('.insight-card');
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const filter = btn.dataset.statusFilter;
+          filterBtns.forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', String(active));
+            b.classList.toggle('border-light-primary', active);
+            b.classList.toggle('bg-light-primary', active);
+            b.classList.toggle('text-light-on-primary', active);
+            b.classList.toggle('border-light-outline-variant', !active);
+            b.classList.toggle('bg-light-surface-container-lowest', !active);
+            b.classList.toggle('text-light-on-surface-variant', !active);
+          });
+          cards.forEach((card) => {
+            card.hidden = filter !== 'all' && card.dataset.status !== filter;
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
+
+<!-- Local Insight Detail -->
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peekamoose Blue Hole — Local Insight Detail — Urban Cowboy Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1F5E3B',
+        'on-success': '#FFFFFF',
+        'success-container': '#D9F0E2',
+        'on-success-container': '#0D3B22',
+        'warning': '#8A5300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FDEBD0',
+        'on-warning-container': '#4D2C00',
+        'light-primary': '#6E2C12',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#8C4227',
+        'light-on-primary-container': '#FFBFAA',
+        'light-secondary': '#7D5447',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFC8B6',
+        'light-on-secondary-container': '#49281C',
+        'light-tertiary': '#00484C',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#006267',
+        'light-on-tertiary-container': '#91DBE0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F6',
+        'light-on-background': '#221A17',
+        'light-surface': '#FFF8F6',
+        'light-surface-dim': '#E6D7D2',
+        'light-surface-bright': '#FFF8F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF1ED',
+        'light-surface-container': '#FBEAE6',
+        'light-surface-container-high': '#F5E5E0',
+        'light-surface-container-highest': '#EFDFDA',
+        'light-on-surface': '#221A17',
+        'light-surface-variant': '#F7DDD5',
+        'light-on-surface-variant': '#54433D',
+        'light-outline': '#87736C',
+        'light-outline-variant': '#DAC1BA',
+        'light-inverse-surface': '#382E2B',
+        'light-inverse-on-surface': '#FEEDE9',
+        'light-inverse-primary': '#FFB59C',
+        'dark-primary': '#FFB59C',
+        'dark-on-primary': '#591C04',
+        'dark-primary-container': '#8C4227',
+        'dark-on-primary-container': '#FFBFAA',
+        'dark-secondary': '#F0BBA9',
+        'dark-on-secondary': '#49281C',
+        'dark-secondary-container': '#633D31',
+        'dark-on-secondary-container': '#DDA999',
+        'dark-tertiary': '#89D3D8',
+        'dark-on-tertiary': '#00373A',
+        'dark-tertiary-container': '#006267',
+        'dark-on-tertiary-container': '#91DBE0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#19120F',
+        'dark-on-background': '#EFDFDA',
+        'dark-surface': '#19120F',
+        'dark-surface-dim': '#19120F',
+        'dark-surface-bright': '#413734',
+        'dark-surface-container-lowest': '#140D0A',
+        'dark-surface-container-low': '#221A17',
+        'dark-surface-container': '#261E1B',
+        'dark-surface-container-high': '#312825',
+        'dark-surface-container-highest': '#3C3330',
+        'dark-on-surface': '#EFDFDA',
+        'dark-surface-variant': '#54433D',
+        'dark-on-surface-variant': '#DAC1BA',
+        'dark-outline': '#A28C85',
+        'dark-outline-variant': '#54433D',
+        'dark-inverse-surface': '#EFDFDA',
+        'dark-inverse-on-surface': '#382E2B',
+        'dark-inverse-primary': '#95492D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair"', 'sans-serif'],
+        'headline': ['"Playfair"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Navigation Rail (verbatim shell) -->
+    <aside class="w-64 shrink-0 min-h-[1024px] border-r border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Brand Identity -->
+        <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline-variant">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Urban Cowboy</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Booking Engine Admin</span>
+        </div>
+
+        <!-- Active Property Scope -->
+        <div class="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Active Scope</span>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Catskills Lodge</span>
+            <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">cabin</span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">loc-catskills</span>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Admin sections" class="flex flex-col gap-gutter-xs">
+          <a href="#reservations" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Reservations</span>
+          </a>
+          <a href="#rooms" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bed</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Rooms &amp; Suites</span>
+          </a>
+          <a href="#outlets" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Outlets</span>
+          </a>
+          <a href="#events" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">music_note</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Events</span>
+          </a>
+          <a href="#local-insights" aria-current="page" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">explore</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Local Insights</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Operator Footer -->
+      <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Elena Vance</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Experience Director</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 p-page-margin">
+      <div class="max-w-5xl mx-auto flex flex-col gap-gutter-xl">
+
+        <!-- Contextual Detail Header -->
+        <header class="flex flex-col gap-gutter-md pb-gutter-lg border-b border-light-outline-variant">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <a href="#local-insights" class="inline-flex items-center gap-gutter-xs text-light-on-surface-variant hover:text-light-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Back to Local Insights</span>
+            </a>
+
+            <span id="detail-status-toast" hidden data-design-text-token="label-md" class="px-gutter-md py-gutter-xs rounded-sm bg-success-container text-on-success-container font-label text-label-md">Changes saved</span>
+          </div>
+
+          <div class="flex flex-wrap items-end justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-xs max-w-prose">
+              <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Peekamoose Blue Hole</h1>
+            </div>
+
+            <!-- Contextual Primary Action -->
+            <!-- COMPONENT: button-primary -->
+            <button id="header-save-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Save Changes</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Core Identity & Reusable Content Source -->
+        <!-- COMPONENT: card-outlined -->
+        <section aria-labelledby="record-heading" data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+            <h2 id="record-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Reusable Content Source</h2>
+            <label class="inline-flex items-center gap-gutter-sm cursor-pointer">
+              <input id="detail-active" type="checkbox" checked class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Active in catalog</span>
+            </label>
+          </header>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg">
+            <label class="md:col-span-5 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Activity Name</span>
+              <input id="detail-name" type="text" value="Peekamoose Blue Hole" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            </label>
+
+            <label class="md:col-span-4 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Activity Slug</span>
+              <input id="detail-slug" type="text" value="peekamoose-blue-hole" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            </label>
+
+            <label class="md:col-span-3 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Category</span>
+              <select id="detail-category" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                <option value="swimming-hole" selected>Swimming Hole</option>
+                <option value="trailhead">Trailhead</option>
+                <option value="dining">Dining &amp; Provisions</option>
+                <option value="scenic-drive">Scenic Drive</option>
+                <option value="cultural">Cultural</option>
+              </select>
+            </label>
+
+            <label class="md:col-span-9 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Short Summary (Card &amp; Booking Snippet)</span>
+              <input id="detail-desc" type="text" value="Spring-fed emerald swimming hole along Rondout Creek, 22 minutes from Big Indian." class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Used in compact cards, itinerary lists, and booking confirmation blocks.</span>
+            </label>
+
+            <label class="md:col-span-3 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Sort Order</span>
+              <input id="detail-sort" type="number" value="10" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-md tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            </label>
+
+            <!-- Rich Editorial Narrative -->
+            <div class="md:col-span-12 flex flex-col gap-gutter-xs pt-gutter-sm">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <label for="detail-editorial" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Full Editorial Story</label>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Long-form copy for Property Guide &amp; Guest Portal</span>
+              </div>
+
+              <div class="rounded border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden focus-within:border-light-primary focus-within:ring-1 focus-within:ring-light-primary">
+                <div class="flex flex-wrap items-center gap-gutter-xs px-gutter-md py-gutter-xs border-b border-light-outline-variant bg-light-surface-container-low" role="toolbar" aria-label="Formatting options">
+                  <button type="button" aria-label="Bold" class="p-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-title-md" aria-hidden="true">format_bold</span></button>
+                  <button type="button" aria-label="Italic" class="p-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-title-md" aria-hidden="true">format_italic</span></button>
+                  <button type="button" aria-label="Add link" class="p-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-title-md" aria-hidden="true">link</span></button>
+                  <button type="button" aria-label="Bulleted list" class="p-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-title-md" aria-hidden="true">format_list_bulleted</span></button>
+                  <button type="button" aria-label="Pull quote" class="p-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-title-md" aria-hidden="true">format_quote</span></button>
+                </div>
+                <textarea id="detail-editorial" rows="6" class="w-full p-gutter-md border-0 bg-light-surface-container-lowest text-light-on-surface font-body text-body-md leading-relaxed focus:ring-0 focus:outline-none">Carved into ancient Catskill sandstone along the upper Rondout Creek, Peekamoose Blue Hole is one of the Hudson Valley&#39;s clearest cold-water swimming basins. Fed by mountain springs, the deep pool holds a luminous jade tint even in late August, framed by hemlock canopy and flat warming ledges.
+
+Arrive early—before 9:30 AM—for quiet morning light filtering through the gorge. Pair the swim with a slow loop along the adjacent Long Path trail or stop at Phoenicia Diner on the drive back to Big Indian for smoked trout hash and hot coffee.</textarea>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Visuals & Rich Media -->
+        <section aria-labelledby="media-heading" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 id="media-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Visuals &amp; Rich Media</h2>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Photos, captions, and map or video embeds pulled into the Property Guide, Guest Portal, and pre-arrival emails.</span>
+            </div>
+            <button id="add-media-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_photo_alternate</span>
+              <span data-design-text-token="label-md">Add Visual</span>
+            </button>
+          </header>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg">
+            <!-- Primary Hero Photo -->
+            <div class="md:col-span-7 rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Primary Hero Photo</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">16:9 · 2400×1350</span>
+                </div>
+                <div class="flex items-center gap-gutter-xs">
+                  <button type="button" class="media-action-btn px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">Replace</button>
+                  <button type="button" class="media-action-btn px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error font-label text-label-sm hover:bg-light-error-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-error transition-colors duration-state-change ease-state-change">Remove</button>
+                </div>
+              </div>
+
+              <div class="overflow-hidden rounded border border-light-outline-variant bg-light-surface-container">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDqP_ch8D1Ts_G3AoPpUMfuQ2Gi3sSs6QdMSxMukyX2n0FuYuFX39YDg_gjc3tlDG0zx5waMh07YelukqJ1BTuxlyqOzyr4HbrkgLvA01K4iILWFtIwLJ7qL5sBgeQCVaXMpXZJmevd1CCUb9qqDRLuFSf8aEbhZj7mJuMmtIpI3O3NkkNcKwkkBvnt3Wd-NwzSt-vn5srZt-prx7yeR6MJtjZj7n4v6OQ4X7g-BL0-blijlGjBq_vuWw" alt="Clear emerald cold-water swimming hole framed by hemlock canopy and Catskill sandstone ledges" class="w-full h-56 object-cover">
+              </div>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Alt Text &amp; Accessibility Caption</span>
+                <input type="text" value="Emerald cold-water pool at Peekamoose Blue Hole framed by hemlock trees in morning light" class="w-full px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              </label>
+            </div>
+
+            <!-- Gallery Stills & Dropzone -->
+            <div class="md:col-span-5 flex flex-col gap-gutter-md">
+              <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Gallery Still 01</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">4:3</span>
+                </div>
+                <div class="overflow-hidden rounded border border-light-outline-variant bg-light-surface-container">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBfiOGBFk9pOZQLHOLDvi6UZrKPz0C3jT1ZN2CHlep-DFCwXiKb3hJSjZ3qAArsP-bVUXEQdQu2uGep92nL0Kox9h8nUkpnMX6XMBHU2D0Tlb66dx7NAiIhWqq9yuk6t0XmVUA8OEynvnK3CNQdYOkO_ofrJgIVfkie3TzIL_YgK6CELdiHgJrBsmKsM5Kg78hBnFRbkQaZLsGodQK_hLPDLSw3-eZeSXP8dNeGHPgCC8A8jlnTxl4Xyg" alt="Dappled morning light along the Long Path forest trailhead near Peekamoose" class="w-full h-32 object-cover">
+                </div>
+                <input type="text" value="Long Path trailhead approach, 400 yards past the gorge" class="w-full px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              </div>
+
+              <!-- Interactive Upload / Library Dropzone -->
+              <button id="media-dropzone-btn" type="button" class="flex-1 rounded border border-dashed border-light-outline bg-light-surface-container-low p-gutter-md flex flex-col items-center justify-center gap-gutter-xs text-center hover:bg-light-surface-container hover:border-light-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-headline-sm text-light-primary" aria-hidden="true">cloud_upload</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Upload photo, video still, or pick from Media Library</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">JPG, PNG, WebP, or MP4 loop · max 25 MB</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Practical Guest Logistics & Wayfinding -->
+        <section aria-labelledby="logistics-heading" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 id="logistics-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Guest Logistics &amp; Concierge Notes</h2>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Structured details rendered in pre-arrival emails, digital guides, and front-desk printouts.</span>
+            </div>
+          </header>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+            <label class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Drive Time from Catskills Lodge</span>
+              <input type="text" value="22 min south via Peekamoose Rd" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Seasonality &amp; Hours</span>
+              <input type="text" value="May – October · Dawn to Dusk" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Trailhead Address / Coordinates</span>
+              <input type="text" value="Peekamoose Rd, Sundown, NY 12740 · 41.9184° N, 74.4041° W" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">What to Bring / Guest Essentials</span>
+              <input type="text" value="Cedar towels from the mudroom, water shoes, dry bag" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            </label>
+
+            <label class="md:col-span-2 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Permit &amp; Access Notes</span>
+              <textarea rows="2" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">NYS DEC day-use permit required on summer weekends and holidays (May 15 – Sept 15). Reserve via ReserveAmerica at least 24 hours ahead; no cell service in the gorge.</textarea>
+            </label>
+          </div>
+        </section>
+
+        <!-- Audience & Outreach Profile (uniform component) -->
+        <!-- COMPONENT: audience-profile-outreach -->
+        <section aria-labelledby="audience-heading" data-component-id="audience-profile-outreach" data-component-type="card" data-component-variant="outreach-profile" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
+          <header class="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+            <div class="flex flex-col gap-gutter-xs max-w-prose">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">auto_awesome</span>
+                <h2 id="audience-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Who Would Connect With This Most?</h2>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Capture guest affinities and a conversational hook once so pre-arrival emails, concierge texts, and seasonal campaigns reach the right guests.</span>
+            </div>
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Outreach Signal</span>
+          </header>
+
+          <!-- Uniform Guest Affinity Taxonomy -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex flex-wrap items-baseline justify-between gap-gutter-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Guest Affinities (Select all that fit)</span>
+              <span id="affinity-count-label" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">3 selected</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Guest affinities">
+              <button type="button" aria-pressed="true" class="affinity-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-primary bg-light-primary text-light-on-primary font-label text-label-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Cold-Plunge &amp; Wellness</span>
+              </button>
+              <button type="button" aria-pressed="true" class="affinity-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-primary bg-light-primary text-light-on-primary font-label text-label-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Trail &amp; Nature Seekers</span>
+              </button>
+              <button type="button" aria-pressed="true" class="affinity-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-primary bg-light-primary text-light-on-primary font-label text-label-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Slow-Morning Couples</span>
+              </button>
+              <button type="button" aria-pressed="false" class="affinity-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Solo Writers &amp; Creatives</span>
+              </button>
+              <button type="button" aria-pressed="false" class="affinity-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Culinary &amp; Provisions</span>
+              </button>
+              <button type="button" aria-pressed="false" class="affinity-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Music &amp; Gatherings</span>
+              </button>
+              <button type="button" aria-pressed="false" class="affinity-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Design &amp; Architecture</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Structured Outreach Prompts -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg pt-gutter-sm">
+            <label class="md:col-span-4 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Best-Fit Stay Moment</span>
+              <select class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                <option value="morning-reset" selected>Morning Reset (Before 10 AM)</option>
+                <option value="mid-stay">Mid-Stay Excursion</option>
+                <option value="golden-hour">Golden Hour</option>
+                <option value="evening">Evening &amp; Fireside</option>
+                <option value="rainy-day">Rainy Day Backup</option>
+              </select>
+            </label>
+
+            <label class="md:col-span-4 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Primary Outreach Trigger</span>
+              <select class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                <option value="pre-arrival-3d" selected>3-Day Pre-Arrival Email</option>
+                <option value="checkin-sms">Check-In Concierge SMS</option>
+                <option value="seasonal-winback">Seasonal Past-Guest Campaign</option>
+                <option value="on-property-only">On-Property Discovery Only</option>
+              </select>
+            </label>
+
+            <label class="md:col-span-4 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Party / Group Fit</span>
+              <select class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                <option value="solo-couples" selected>Solo &amp; Couples</option>
+                <option value="small-groups">Small Groups (3–6)</option>
+                <option value="all-guests">All Guests</option>
+              </select>
+            </label>
+
+            <label class="md:col-span-12 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Why They&#39;ll Love It (Outreach Hook)</span>
+              <input type="text" value="If you packed a swimsuit, slip out before 9 AM—you&#39;ll have the emerald gorge and warming ledges almost entirely to yourself." class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Written as a warm, 1-sentence recommendation you&#39;d text a guest at check-in or drop into a targeted campaign.</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Reusable Content Channels (Catskills Lodge) -->
+        <section aria-labelledby="channels-heading" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 id="channels-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Where This Content Appears</h2>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Control which guest touchpoints pull from this reusable record at Catskills Lodge.</span>
+            </div>
+          </header>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <button type="button" aria-pressed="true" class="channel-toggle rounded border border-light-tertiary bg-light-surface-container-low p-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-tertiary transition-colors duration-state-change ease-state-change">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Property Guide</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Full editorial story &amp; trailhead map</span>
+              </div>
+              <span class="channel-indicator material-symbols-outlined text-title-lg text-light-tertiary shrink-0" aria-hidden="true">check_circle</span>
+            </button>
+
+            <button type="button" aria-pressed="true" class="channel-toggle rounded border border-light-tertiary bg-light-surface-container-low p-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-tertiary transition-colors duration-state-change ease-state-change">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Pre-Arrival Email</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Short summary &amp; permit reminder</span>
+              </div>
+              <span class="channel-indicator material-symbols-outlined text-title-lg text-light-tertiary shrink-0" aria-hidden="true">check_circle</span>
+            </button>
+
+            <button type="button" aria-pressed="true" class="channel-toggle rounded border border-light-tertiary bg-light-surface-container-low p-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-tertiary transition-colors duration-state-change ease-state-change">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Guest Portal</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">In-stay digital concierge itinerary</span>
+              </div>
+              <span class="channel-indicator material-symbols-outlined text-title-lg text-light-tertiary shrink-0" aria-hidden="true">check_circle</span>
+            </button>
+
+            <button type="button" aria-pressed="false" class="channel-toggle rounded border border-light-outline-variant bg-light-surface-container-lowest opacity-75 p-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container-low hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Booking Confirmation</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Featured highlight in reservation receipt</span>
+              </div>
+              <span class="channel-indicator material-symbols-outlined text-title-lg text-light-outline shrink-0" aria-hidden="true">radio_button_unchecked</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Key Actions Bar -->
+        <footer class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <!-- COMPONENT: button-secondary -->
+            <button id="duplicate-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">content_copy</span>
+              <span data-design-text-token="label-lg">Duplicate Activity</span>
+            </button>
+
+            <button id="deactivate-btn" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-light-error bg-light-surface-container-lowest text-light-error font-label text-label-lg hover:bg-light-error-container hover:text-light-on-error-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-error transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility_off</span>
+              <span data-design-text-token="label-lg">Deactivate Activity</span>
+            </button>
+          </div>
+
+          <!-- COMPONENT: button-primary -->
+          <button id="footer-save-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Save Changes</span>
+          </button>
+        </footer>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const toast = document.getElementById('detail-status-toast');
+      const activeCheckbox = document.getElementById('detail-active');
+      const channelButtons = document.querySelectorAll('.channel-toggle');
+
+      channelButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const isEnabled = btn.getAttribute('aria-pressed') === 'true';
+          const next = !isEnabled;
+          btn.setAttribute('aria-pressed', String(next));
+
+          const icon = btn.querySelector('.channel-indicator');
+          icon.textContent = next ? 'check_circle' : 'radio_button_unchecked';
+          icon.classList.toggle('text-light-tertiary', next);
+          icon.classList.toggle('text-light-outline', !next);
+
+          btn.classList.toggle('border-light-tertiary', next);
+          btn.classList.toggle('bg-light-surface-container-low', next);
+          btn.classList.toggle('hover:bg-light-surface-container', next);
+          btn.classList.toggle('focus-visible:outline-light-tertiary', next);
+
+          btn.classList.toggle('border-light-outline-variant', !next);
+          btn.classList.toggle('bg-light-surface-container-lowest', !next);
+          btn.classList.toggle('opacity-75', !next);
+          btn.classList.toggle('hover:bg-light-surface-container-low', !next);
+          btn.classList.toggle('hover:opacity-100', !next);
+          btn.classList.toggle('focus-visible:outline-light-primary', !next);
+        });
+      });
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.hidden = false;
+      }
+
+      document.getElementById('header-save-btn').addEventListener('click', () => showToast('Saved Peekamoose Blue Hole'));
+      document.getElementById('footer-save-btn').addEventListener('click', () => showToast('Saved Peekamoose Blue Hole'));
+      document.getElementById('duplicate-btn').addEventListener('click', () => showToast('Duplicated as peekamoose-blue-hole-copy'));
+      document.getElementById('deactivate-btn').addEventListener('click', () => {
+        activeCheckbox.checked = false;
+        showToast('Activity deactivated');
+      });
+
+      const affinityCountLabel = document.getElementById('affinity-count-label');
+      const affinityChips = document.querySelectorAll('.affinity-chip');
+      affinityChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const next = chip.getAttribute('aria-pressed') !== 'true';
+          chip.setAttribute('aria-pressed', String(next));
+          chip.classList.toggle('border-light-primary', next);
+          chip.classList.toggle('bg-light-primary', next);
+          chip.classList.toggle('text-light-on-primary', next);
+          chip.classList.toggle('border-light-outline-variant', !next);
+          chip.classList.toggle('bg-light-surface-container-lowest', !next);
+          chip.classList.toggle('text-light-on-surface-variant', !next);
+          chip.classList.toggle('hover:bg-light-surface-container-low', !next);
+          const selected = document.querySelectorAll('.affinity-chip[aria-pressed="true"]').length;
+          affinityCountLabel.textContent = selected + ' selected';
+        });
+      });
+
+      document.getElementById('add-media-btn').addEventListener('click', () => showToast('Media library picker ready'));
+      document.getElementById('media-dropzone-btn').addEventListener('click', () => showToast('Upload or select visual from Catskills Media Library'));
+    })();
+  </script>
+
+
+</body></html>
