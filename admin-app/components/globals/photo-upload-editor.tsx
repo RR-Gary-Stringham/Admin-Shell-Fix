@@ -5,11 +5,14 @@ import * as React from "react";
 import { cn } from "@lib/utils.ts";
 import { Button } from "@components/ui/button.tsx";
 import { InfoTooltip } from "@components/ui/tooltip.tsx";
-import { SmartImage } from "./SmartImage";
+import { DEFAULT_IMAGE_CONFIG, type ImageConfig } from "@lib/imageConfig";
+import { SmartImage, useImageConfig } from "./SmartImage";
 
 export type PhotoAssetReductionStep = 0 | 1 | 2 | 3;
 
 export interface PhotoAssetPreviewProps {
+  /** Resolved tenant settings; defaults to the shared ImageConfigProvider. */
+  imageConfig?: ImageConfig;
   /** Preview image URL. Renders dashed placeholder when omitted or failed to load. */
   src?: string | null;
   /** Accessible alt text for the preview image. */
@@ -25,11 +28,17 @@ export interface PhotoAssetPreviewProps {
  * Falls back to centered placeholder copy whenever src is empty or fails to load.
  */
 export function PhotoAssetPreview({
+  imageConfig,
   src,
   alt = "Photo preview",
   placeholder = "Room photo preview",
   className = "aspect-[16/10] w-full",
 }: PhotoAssetPreviewProps) {
+  const tenantConfig = useImageConfig();
+  const config = imageConfig ?? tenantConfig;
+  const deliveryConfig: ImageConfig = config === DEFAULT_IMAGE_CONFIG
+    ? { ...config, provider: "none", storageProvider: "none" }
+    : config;
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
   const failed = Boolean(src && failedSrc === src);
 
@@ -55,6 +64,7 @@ export function PhotoAssetPreview({
     >
       <SmartImage
         src={src}
+        config={deliveryConfig}
         alt={alt}
         className="h-full w-full object-cover"
         onError={() => setFailedSrc(src)}
@@ -64,6 +74,8 @@ export function PhotoAssetPreview({
 }
 
 export interface PhotoAssetFieldProps {
+  /** Resolved tenant settings; defaults to the shared ImageConfigProvider. */
+  imageConfig?: ImageConfig;
   /** Field heading rendered above the preview box. Defaults to "Room photo". */
   label?: string;
   /** Optional tooltip copy displayed beside the heading. */
@@ -82,7 +94,9 @@ export interface PhotoAssetFieldProps {
   chooseExistingLabel?: string;
   /** Label for the remove button. Defaults to "Remove". */
   removeLabel?: string;
-  onUpload?: () => void;
+  /** Opens the upload flow with the tenant image settings for UI routing.
+   * The upload API must independently resolve storageProvider from verified tenant settings. */
+  onUpload?: (config: Readonly<ImageConfig>) => void;
   onChooseExisting?: () => void;
   onRemove?: () => void;
   /** Explicitly disable the remove button; defaults to disabling when no src is set. */
@@ -106,6 +120,7 @@ export interface PhotoAssetFieldProps {
  * - Step 3: [Upload icon] [Folder icon] [Trash icon]
  */
 export function PhotoAssetField({
+  imageConfig,
   label = "Room photo",
   tooltip,
   src,
@@ -123,6 +138,14 @@ export function PhotoAssetField({
   onReductionStepChange,
   className,
 }: PhotoAssetFieldProps) {
+  const tenantConfig = useImageConfig();
+  const config = imageConfig ?? tenantConfig;
+  // An absent provider must not silently select the library default as a tenant preference.
+  const resolvedConfig: ImageConfig = config === DEFAULT_IMAGE_CONFIG
+    ? { ...config, provider: "none", storageProvider: "none" }
+    : config;
+  const uploadUnavailable =
+    !resolvedConfig.storageProvider || resolvedConfig.storageProvider === "none";
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const step0Ref = React.useRef<HTMLDivElement | null>(null);
   const step1Ref = React.useRef<HTMLDivElement | null>(null);
@@ -223,6 +246,7 @@ export function PhotoAssetField({
 
       {/* Rectangular preview frame */}
       <PhotoAssetPreview
+        imageConfig={resolvedConfig}
         src={src}
         alt={alt ?? `${label} preview`}
         placeholder={placeholder}
@@ -239,9 +263,11 @@ export function PhotoAssetField({
           variant="outline"
           size={showUploadText ? "default" : "icon"}
           aria-label={uploadLabel}
-          title={uploadLabel}
-          disabled={disabled}
-          onClick={onUpload}
+          title={
+            uploadUnavailable ? "Image storage provider is not configured" : uploadLabel
+          }
+          disabled={disabled || uploadUnavailable || !onUpload}
+          onClick={() => onUpload?.(resolvedConfig)}
         >
           {showUploadText ? (
             uploadLabel

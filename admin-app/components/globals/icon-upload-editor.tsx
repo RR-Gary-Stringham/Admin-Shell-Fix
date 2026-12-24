@@ -5,8 +5,14 @@ import * as React from "react";
 import { cn } from "@lib/utils.ts";
 import { Button } from "@components/ui/button.tsx";
 import { InfoTooltip } from "@components/ui/tooltip.tsx";
+import { DEFAULT_IMAGE_CONFIG, type ImageConfig } from "@lib/imageConfig";
+import { SmartImage, useImageConfig } from "./SmartImage";
 
 export interface IconAssetPreviewProps {
+  /** Native registry SVGs bypass image delivery transformations. Raster logos opt in. */
+  assetKind?: "svg" | "image";
+  /** Resolved tenant settings; defaults to the shared ImageConfigProvider. */
+  imageConfig?: ImageConfig;
   iconId?: string | null;
   src?: string | null;
   name?: string;
@@ -18,11 +24,19 @@ export interface IconAssetPreviewProps {
  * validated registry SVG via /api/icons/{iconId}.svg, with a dashed placeholder fallback.
  */
 export function IconAssetPreview({
+  assetKind = "svg",
+  imageConfig,
   iconId,
   src,
   name = "Icon",
   className = "h-28 w-28",
 }: IconAssetPreviewProps) {
+  const tenantConfig = useImageConfig();
+  const config = imageConfig ?? tenantConfig;
+  const deliveryConfig: ImageConfig = config === DEFAULT_IMAGE_CONFIG
+    ? { ...config, provider: "none", storageProvider: "none" }
+    : config;
+  const isRaster = assetKind === "image" && Boolean(src);
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
   const resolvedSrc =
     src || (iconId ? `/api/icons/${encodeURIComponent(iconId)}.svg` : null);
@@ -49,17 +63,31 @@ export function IconAssetPreview({
         className,
       )}
     >
-      <img
-        src={resolvedSrc}
-        alt={`${name} icon`}
-        className="h-full w-full object-contain"
-        onError={() => setFailedSrc(resolvedSrc)}
-      />
+      {isRaster ? (
+        <SmartImage
+          src={resolvedSrc}
+          config={deliveryConfig}
+          alt={`${name} icon`}
+          className="h-full w-full object-contain"
+          onError={() => setFailedSrc(resolvedSrc)}
+        />
+      ) : (
+        <img
+          src={resolvedSrc}
+          alt={`${name} icon`}
+          className="h-full w-full object-contain"
+          onError={() => setFailedSrc(resolvedSrc)}
+        />
+      )}
     </span>
   );
 }
 
 export interface IconAssetFieldProps {
+  /** SVG registry by default; use "image" for raster logos. */
+  assetKind?: "svg" | "image";
+  /** Resolved tenant settings; defaults to the shared ImageConfigProvider. */
+  imageConfig?: ImageConfig;
   /** Top label shown next to the info tooltip. Defaults to "Icon asset". */
   label?: string;
   /** Tooltip text describing how to manage the icon. */
@@ -74,7 +102,8 @@ export interface IconAssetFieldProps {
   previewClassName?: string;
   /** Layout orientation for the Upload / Select / Remove buttons. Defaults to "vertical". */
   actionsOrientation?: "vertical" | "horizontal";
-  onUpload?: () => void;
+  /** Native SVG upload receives no photo settings; raster upload receives tenant settings for UI routing. */
+  onUpload?: (config?: Readonly<ImageConfig>) => void;
   onSelectExisting?: () => void;
   onRemove?: () => void;
   removeDisabled?: boolean;
@@ -88,6 +117,8 @@ export interface IconAssetFieldProps {
  * Select existing, and Remove icon buttons built from shared Button primitives.
  */
 export function IconAssetField({
+  assetKind = "svg",
+  imageConfig,
   label = "Icon asset",
   tooltip = "Upload an SVG or choose an existing icon from the registry.",
   iconId,
@@ -102,6 +133,15 @@ export function IconAssetField({
   disabled = false,
   className,
 }: IconAssetFieldProps) {
+  const tenantConfig = useImageConfig();
+  const config = imageConfig ?? tenantConfig;
+  const resolvedConfig: ImageConfig = config === DEFAULT_IMAGE_CONFIG
+    ? { ...config, provider: "none", storageProvider: "none" }
+    : config;
+  const isRaster = assetKind === "image";
+  const uploadUnavailable =
+    isRaster &&
+    (!resolvedConfig.storageProvider || resolvedConfig.storageProvider === "none");
   const hasIcon = Boolean(src || iconId);
   const isRemoveDisabled = disabled || (removeDisabled ?? !hasIcon);
 
@@ -122,6 +162,8 @@ export function IconAssetField({
           </div>
         </div>
         <IconAssetPreview
+          assetKind={assetKind}
+          imageConfig={resolvedConfig}
           iconId={iconId}
           src={src}
           name={name}
@@ -143,9 +185,11 @@ export function IconAssetField({
           variant="outline"
           size="icon-sm"
           aria-label="Upload icon"
-          title="Upload icon"
-          disabled={disabled}
-          onClick={onUpload}
+          title={
+            uploadUnavailable ? "Image storage provider is not configured" : "Upload icon"
+          }
+          disabled={disabled || uploadUnavailable || !onUpload}
+          onClick={() => onUpload?.(isRaster ? resolvedConfig : undefined)}
         >
           <Upload className="h-4 w-4" aria-hidden="true" />
         </Button>
