@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ItemLayout — Slot Spec (2-Field / 3-Field)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --ap-bg: #ffffff;
+      --ap-surface: #fafafa;
+      --ap-surface-muted: #f4f4f5;
+      --ap-border: #d4d4d8;
+      --ap-guide-border: #a1a1aa;
+      --ap-text: #18181b;
+      --ap-text-subtle: #71717a;
+      --ap-accent: #18181b;
+      --ap-accent-fg: #ffffff;
+      --ap-sidebar-w: 222px;
+      --ap-sidebar-w-collapsed: 72px;
+      --ap-topbar-h: 56px;
+      /* Wireframe-only control colors (not part of the component) */
+      --wf-toggle-inactive: oklch(95.529% 0.00689 88.611);
+      --wf-toggle-active: oklch(74.96% 0.041 214.65);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: var(--ap-bg);
+      color: var(--ap-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    [data-border-intent="guide"] {
+      border: 1px dashed var(--ap-guide-border);
+      background-color: var(--ap-surface);
+    }
+
+    [data-border-intent="guide-strong"] {
+      border: 1.5px dashed #52525b;
+      background-color: var(--ap-bg);
+    }
+
+    [data-border-intent="component"] {
+      border: 1px solid var(--ap-border);
+      background-color: var(--ap-bg);
+    }
+
+    .label {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 10px;
+      line-height: 1.2;
+      font-weight: 500;
+      color: var(--ap-text-subtle);
+      white-space: nowrap;
+    }
+
+    .slot-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      line-height: 1.2;
+      font-weight: 500;
+      color: var(--ap-text);
+      background-color: var(--ap-surface-muted);
+      border: 1px solid var(--ap-border);
+      border-radius: 4px;
+      padding: 4px 7px;
+      white-space: nowrap;
+    }
+
+    .slot-label.dark {
+      background-color: var(--ap-accent);
+      color: var(--ap-accent-fg);
+      border-color: var(--ap-accent);
+    }
+
+    .slot-meta {
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--ap-text-subtle);
+    }
+
+    /* Two-column AdminShell grid (muted outline only) */
+    .admin-shell {
+      display: grid;
+      grid-template-columns: var(--ap-sidebar-w) minmax(0, 1fr);
+      min-height: calc(100vh - 45px);
+      transition: grid-template-columns 180ms ease;
+    }
+
+    .admin-shell.sidebar-collapsed {
+      grid-template-columns: var(--ap-sidebar-w-collapsed) minmax(0, 1fr);
+    }
+
+    @media (max-width: 850px) {
+      .admin-shell,
+      .admin-shell.sidebar-collapsed {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- WIREFRAME PROP CONTROLS (OUTSIDE ALL COMPONENT LAYERS) -->
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-zinc-400 px-4 py-2.5"
+    style="background-color: var(--wf-toggle-inactive);" aria-label="Wireframe layout controls (not part of component)">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="label" style="color: #52525b;">Wireframe Controls</span>
+      <span class="label" style="color: #18181b;">PageShell &amp; PageLayout → Active ItemLayout Nav + Slot</span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Switch between 2-Field (Screenshot 1) and 3-Field (Screenshot 2) -->
+      <div class="inline-flex items-center gap-1 rounded-md p-0.5"
+        style="border: 1px dashed var(--ap-guide-border); background-color: var(--wf-toggle-inactive);">
+        <button id="layout2Btn" type="button" aria-pressed="true"
+          class="rounded px-2.5 py-1 text-[11px] font-medium transition-colors"
+          style="background-color: var(--wf-toggle-active); color: var(--ap-text);">
+          Layout 1: Headline + Body
+        </button>
+        <button id="layout3Btn" type="button" aria-pressed="false"
+          class="rounded px-2.5 py-1 text-[11px] font-medium transition-colors"
+          style="background-color: var(--wf-toggle-inactive); color: var(--ap-text);">
+          Layout 2: Headline + Subheadline + Body
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MUTED LAYER 1: PageShell -->
+  <div id="adminShell" class="admin-shell">
+
+    <!-- Muted Sidebar Outline -->
+    <aside data-border-intent="guide" class="flex flex-col justify-between gap-3 border-t-0 border-b-0 border-l-0 p-3 opacity-55">
+      <div class="flex flex-col gap-3">
+        <div data-border-intent="guide" class="rounded-md" style="height: 44px;"></div>
+        <button id="toggleSidebarBtn" type="button" aria-expanded="true" aria-label="Toggle sidebar"
+          data-border-intent="component"
+          class="flex min-h-[36px] items-center justify-center gap-2 rounded-md px-2.5 text-xs font-medium hover:bg-zinc-100">
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <span class="sidebar-full">Collapse</span>
+        </button>
+        <div data-border-intent="guide" class="min-h-[260px] flex-1 rounded-md"></div>
+      </div>
+      <div data-border-intent="guide" class="rounded-md" style="height: 40px;"></div>
+    </aside>
+
+    <!-- Right Column -->
+    <div class="flex min-w-0 flex-col">
+
+      <!-- Muted Topbar Outline -->
+      <header data-border-intent="guide"
+        class="sticky top-0 z-20 flex min-h-[var(--ap-topbar-h)] items-center justify-between gap-3 border-t-0 border-r-0 border-l-0 px-4 py-2 opacity-55"
+        style="background-color: var(--ap-bg);">
+        <div data-border-intent="guide" class="rounded-md" style="height: 36px; width: 180px;"></div>
+        <div class="flex items-center gap-2">
+          <div data-border-intent="guide" class="rounded-md" style="height: 36px; width: 180px;"></div>
+          <div data-border-intent="guide" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
+            <span class="label">AV</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Slot -->
+      <main class="flex flex-1 min-w-0 flex-col p-4 sm:p-6">
+        <div data-border-intent="guide-strong" class="flex flex-1 flex-col gap-5 rounded-lg p-5 sm:p-6">
+
+          <!-- MUTED LAYER 2: PageLayout Placeholder -->
+          <div class="flex flex-col gap-2 border-b border-dashed border-zinc-300 pb-3 opacity-50" aria-hidden="true">
+            <div data-border-intent="guide" class="rounded-md" style="height: 32px; width: 100%;"></div>
+            <div data-border-intent="guide" class="rounded-md" style="height: 28px; width: 55%;"></div>
+            <div data-border-intent="guide" class="rounded-md" style="height: 20px; width: 78%;"></div>
+          </div>
+
+          <!-- ACTIVE LAYER 3: ItemViewLayout -->
+          <section data-border-intent="guide-strong" class="flex flex-1 flex-col gap-4 rounded-lg p-4 sm:p-5"
+            aria-label="Layer 3: ItemViewLayout">
+
+            <!-- Layer 3 Context Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-zinc-300 pb-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="slot-label dark">Layer 3: ItemViewLayout</span>
+                <span id="layoutStateBadge" class="label">slot ItemCopyAssetEditor (2 fields — headline.prop, body.prop)</span>
+              </div>
+              <span class="label">Mounted inside PageLayout Component Slot</span>
+            </div>
+
+            <!-- ACTIVE ItemLayout Nav Bar -->
+            <div data-border-intent="guide" class="flex flex-col gap-4 rounded-md p-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <div data-border-intent="guide-strong" class="inline-flex items-center gap-2 rounded px-3 py-2">
+                    <span class="slot-label">
+                      <span>Headline Container: h2</span>
+                      <span class="slot-meta">{item.title}</span>
+                    </span>
+                  </div>
+                  <div data-border-intent="component" class="inline-flex h-7 w-7 items-center justify-center rounded-full"
+                    title="InfoTooltip (tooltip.tsx)">
+                    <span class="label" style="color: var(--ap-text);">i</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-4 border-b border-dashed border-zinc-300 pb-3">
+                <div class="flex flex-wrap items-center gap-2.5" role="tablist" aria-label="Item section tabs">
+                  <span class="slot-label dark">
+                    <span>tabs.tsx</span>
+                    <span class="slot-meta" style="color: #d4d4d8;">[Tab 1]</span>
+                  </span>
+                  <span class="slot-label">
+                    <span>tabs.tsx</span>
+                    <span class="slot-meta">[Tab 2]</span>
+                  </span>
+                  <span class="slot-label">
+                    <span>tabs.tsx</span>
+                    <span class="slot-meta">[Tab 3]</span>
+                  </span>
+                </div>
+
+                <div class="flex flex-1 flex-wrap items-center justify-between gap-3 sm:justify-end">
+                  <div data-border-intent="component" class="inline-flex min-h-[38px] items-center gap-2 rounded-md px-3 sm:mx-auto">
+                    <span class="slot-label">
+                      <span>switch.tsx</span>
+                      <span class="slot-meta">[Active Toggle]</span>
+                    </span>
+                  </div>
+                  <div data-border-intent="component" class="inline-flex min-h-[38px] items-center gap-2 rounded-md px-3">
+                    <span class="slot-label">
+                      <span>dropdown-menu.tsx</span>
+                      <span class="slot-meta">{items[]} — Switch item ▾</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- =========================================================
+                 ACTIVE BOTTOM COMPONENT SLOT (Layouts)
+                 ========================================================= -->
+            <div data-border-intent="component" class="flex flex-1 flex-col gap-5 rounded-md p-4 sm:p-5"
+              aria-label="Component Slot">
+
+              <!-- Two-Column Grid -->
+              <div class="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(260px,0.9fr)_minmax(0,1.4fr)]">
+
+                <!-- LEFT COLUMN: Preview Copy Card + IconAssetField -->
+                <div class="flex flex-col gap-4">
+
+                  <!-- Preview Card (sys_app_copy.description / subgroup_description) -->
+                  <div data-border-intent="guide" class="flex flex-col gap-2.5 rounded-lg p-5">
+                    <span class="label">sys_app_copy.description</span>
+                    <h3 class="font-mono text-2xl font-semibold tracking-tight text-zinc-900">
+                      Headline
+                    </h3>
+                    <p class="text-sm text-zinc-700">
+                      Body Description
+                    </p>
+                    <span class="label pt-2">sys_app_copy.subgroup_description</span>
+                  </div>
+
+                  <!-- IconAssetField (icon-asset-field.tsx) -->
+                  <div data-border-intent="guide" class="flex items-center justify-start gap-3 rounded-lg p-5">
+                    <!-- Square Icon Preview -->
+                    <div data-border-intent="guide"
+                      class="flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-md bg-white">
+                      <svg class="h-6 w-6 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                        <polyline points="21 15 16 10 5 21"></polyline>
+                      </svg>
+                      <span class="label" style="font-size: 9px;">IconAssetPreview</span>
+                    </div>
+
+                    <!-- Vertical Action Stack (Upload / Select / Remove) -->
+                    <div class="flex flex-col gap-1.5">
+                      <button type="button" data-border-intent="component" aria-label="Upload icon" title="Upload icon"
+                        class="flex h-8 w-8 items-center justify-center rounded-md text-zinc-700 hover:bg-zinc-100">
+                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                          <polyline points="17 8 12 3 7 8"></polyline>
+                          <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                      </button>
+                      <button type="button" data-border-intent="component" aria-label="Select existing icon" title="Select existing icon"
+                        class="flex h-8 w-8 items-center justify-center rounded-md text-zinc-700 hover:bg-zinc-100">
+                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                      </button>
+                      <button type="button" data-border-intent="component" aria-label="Remove icon" title="Remove icon" disabled
+                        class="flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 opacity-60">
+                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                          <path d="M10 11v6"></path>
+                          <path d="M14 11v6"></path>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- RIGHT COLUMN: Form Fields + Action Footer -->
+                <div class="flex flex-col justify-between gap-4">
+                  <div class="flex flex-col gap-4">
+
+                    <!-- Field 1: Headline -->
+                    <div data-border-intent="guide" class="flex flex-col gap-2 rounded-lg p-3.5">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-xs font-semibold text-zinc-900">Headline</span>
+                          <span data-border-intent="component" class="inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-medium text-zinc-600" title="InfoTooltip">i</span>
+                          <span class="label">tooltip: sys_app_copy.description</span>
+                        </div>
+                        <span class="label" style="color: var(--ap-text);">headline.prop</span>
+                      </div>
+                      <div class="flex flex-col gap-1">
+                        <input type="text" aria-label="Headline"
+                          class="h-10 w-full rounded border border-transparent bg-zinc-100 px-3 text-xs text-zinc-900 focus:border-zinc-400 focus:bg-white focus:outline-none" />
+                        <span class="self-end font-mono text-[10px] text-zinc-400 tabular-nums">20 Characters</span>
+                      </div>
+                    </div>
+
+                    <!-- Field 2 (Optional): Subheadline — Shown in Layout 2 only -->
+                    <div id="subheadlineField" data-border-intent="guide" class="hidden flex-col gap-2 rounded-lg p-3.5">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-xs font-semibold text-zinc-900">Subheadline</span>
+                          <span data-border-intent="component" class="inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-medium text-zinc-600" title="InfoTooltip">i</span>
+                          <span class="label">tooltip: sys_app_copy.description</span>
+                        </div>
+                        <span class="label" style="color: var(--ap-text);">subheadline.prop</span>
+                      </div>
+                      <div class="flex flex-col gap-1">
+                        <input type="text" aria-label="Subheadline"
+                          class="h-10 w-full rounded border border-transparent bg-zinc-100 px-3 text-xs text-zinc-900 focus:border-zinc-400 focus:bg-white focus:outline-none" />
+                        <span class="self-end font-mono text-[10px] text-zinc-400 tabular-nums">20 Characters</span>
+                      </div>
+                    </div>
+
+                    <!-- Field 3: Body -->
+                    <div data-border-intent="guide" class="flex flex-1 flex-col gap-2 rounded-lg p-3.5">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-xs font-semibold text-zinc-900">Body</span>
+                          <span data-border-intent="component" class="inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-medium text-zinc-600" title="InfoTooltip">i</span>
+                          <span class="label">tooltip: sys_app_copy.description</span>
+                        </div>
+                        <span class="label" style="color: var(--ap-text);">body.prop</span>
+                      </div>
+                      <div class="flex flex-1 flex-col gap-1">
+                        <textarea rows="4" aria-label="Body"
+                          class="min-h-[96px] w-full flex-1 rounded border border-transparent bg-zinc-100 p-3 text-xs text-zinc-900 focus:border-zinc-400 focus:bg-white focus:outline-none"></textarea>
+                        <span class="self-end font-mono text-[10px] text-zinc-400 tabular-nums">20 Characters</span>
+                      </div>
+                    </div>
+
+                  </div>
+
+                  <!-- Bottom Action Pair: [Save] [Reset] -->
+                  <div class="flex items-center justify-end gap-2 pt-1">
+                    <button type="button" data-border-intent="component"
+                      class="inline-flex h-9 items-center justify-center rounded-md px-5 text-xs font-medium text-zinc-900 hover:bg-zinc-100">
+                      Save
+                    </button>
+                    <button type="button" data-border-intent="component" aria-label="Reset changes" title="Reset changes"
+                      class="inline-flex h-9 w-9 items-center justify-center rounded-md text-zinc-700 hover:bg-zinc-100">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                        <path d="M3 3v5h5"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const shell = document.getElementById("adminShell");
+      const toggleSidebarBtn = document.getElementById("toggleSidebarBtn");
+
+      toggleSidebarBtn.addEventListener("click", () => {
+        const collapsed = shell.classList.toggle("sidebar-collapsed");
+        toggleSidebarBtn.setAttribute("aria-expanded", String(!collapsed));
+
+        document.querySelectorAll(".sidebar-full").forEach((el) => {
+          el.classList.toggle("hidden", collapsed);
+        });
+      });
+
+      const layout2Btn = document.getElementById("layout2Btn");
+      const layout3Btn = document.getElementById("layout3Btn");
+      const subheadlineField = document.getElementById("subheadlineField");
+      const layoutStateBadge = document.getElementById("layoutStateBadge");
+
+      function setLayoutMode(includeSubheadline) {
+        layout2Btn.setAttribute("aria-pressed", String(!includeSubheadline));
+        layout3Btn.setAttribute("aria-pressed", String(includeSubheadline));
+
+        layout2Btn.style.backgroundColor = !includeSubheadline
+          ? "var(--wf-toggle-active)"
+          : "var(--wf-toggle-inactive)";
+        layout3Btn.style.backgroundColor = includeSubheadline
+          ? "var(--wf-toggle-active)"
+          : "var(--wf-toggle-inactive)";
+
+        subheadlineField.classList.toggle("hidden", !includeSubheadline);
+        subheadlineField.classList.toggle("flex", includeSubheadline);
+
+        layoutStateBadge.textContent = includeSubheadline
+          ? "slot: ItemCopyAssetEditor (3 fields — headline.prop, subheadline.prop, body.prop)"
+          : "slot: ItemCopyAssetEditor (2 fields — headline.prop, body.prop)";
+      }
+
+      layout2Btn.addEventListener("click", () => setLayoutMode(false));
+      layout3Btn.addEventListener("click", () => setLayoutMode(true));
+    })();
+  </script>
+</body>
+
+</html>
