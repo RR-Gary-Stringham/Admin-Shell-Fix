@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -225,57 +226,59 @@ export function ItemLayout<
                     />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-64 p-1.5">
-                    <DropdownMenuLabel className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                      {dropdownLabel}
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {items.length > 0 ? (
-                      items.map((item) => {
-                        const isSelected = item.id === selectedItem?.id;
-                        return (
-                          <DropdownMenuItem
-                            key={item.id}
-                            onClick={() => onSelectItem?.(item.id)}
-                            className={cn(
-                              "flex cursor-pointer items-center justify-between gap-2 px-2 py-2 text-xs",
-                              isSelected &&
-                                "bg-accent font-medium text-accent-foreground",
-                            )}
-                          >
-                            <div className="flex min-w-0 flex-col">
-                              <span className="truncate">{item.title}</span>
-                              {item.subtitle ? (
-                                <span className="truncate text-[11px] text-muted-foreground">
-                                  {item.subtitle}
-                                </span>
+                    <DropdownMenuGroup>
+                      <DropdownMenuLabel className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                        {dropdownLabel}
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      {items.length > 0 ? (
+                        items.map((item) => {
+                          const isSelected = item.id === selectedItem?.id;
+                          return (
+                            <DropdownMenuItem
+                              key={item.id}
+                              onClick={() => onSelectItem?.(item.id)}
+                              className={cn(
+                                "flex cursor-pointer items-center justify-between gap-2 px-2 py-2 text-xs",
+                                isSelected &&
+                                  "bg-accent font-medium text-accent-foreground",
+                              )}
+                            >
+                              <div className="flex min-w-0 flex-col">
+                                <span className="truncate">{item.title}</span>
+                                {item.subtitle ? (
+                                  <span className="truncate text-[11px] text-muted-foreground">
+                                    {item.subtitle}
+                                  </span>
+                                ) : null}
+                              </div>
+                              {isSelected ? (
+                                <Check
+                                  className="h-4 w-4 shrink-0 text-primary"
+                                  aria-hidden="true"
+                                />
                               ) : null}
-                            </div>
-                            {isSelected ? (
-                              <Check
-                                className="h-4 w-4 shrink-0 text-primary"
-                                aria-hidden="true"
-                              />
-                            ) : null}
+                            </DropdownMenuItem>
+                          );
+                        })
+                      ) : (
+                        <div className="px-2 py-2 text-xs text-muted-foreground">
+                          No items available
+                        </div>
+                      )}
+                      {onNewItem ? (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={onNewItem}
+                            className="flex cursor-pointer items-center gap-2 px-2 py-2 text-xs font-medium"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{newItemLabel}</span>
                           </DropdownMenuItem>
-                        );
-                      })
-                    ) : (
-                      <div className="px-2 py-2 text-xs text-muted-foreground">
-                        No items available
-                      </div>
-                    )}
-                    {onNewItem ? (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={onNewItem}
-                          className="flex cursor-pointer items-center gap-2 px-2 py-2 text-xs font-medium"
-                        >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{newItemLabel}</span>
-                        </DropdownMenuItem>
-                      </>
-                    ) : null}
+                        </>
+                      ) : null}
+                    </DropdownMenuGroup>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

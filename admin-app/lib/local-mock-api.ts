@@ -4,6 +4,7 @@ import {
   BOOKING_ENGINE_OPTION_DEFINITIONS,
   type boookingEngineOptionValue,
 } from "@lib/booking-engine-options.ts";
+import { validateAppCopyText } from "@_types/app-copy.ts";
 
 const TENANT_ID = process.env.TENANT_ID?.trim() || "urban-cowboy";
 
@@ -535,6 +536,12 @@ let siteSettingsWorking = {
 };
 
 let siteSettingsRevision = 1;
+const wordsmithPropertyOverrides = new Map<string, string>();
+
+const POLICY_LANGUAGE_DESCRIPTION =
+  "Cancellation milestone and deposit payment labels displayed to guests during checkout.";
+const FEATURE_SECTION_DESCRIPTION =
+  "Editorial arrival stories and headlines displayed on the property feature showcase.";
 
 // Exact defaults from docs/admin-blueprint v18 sys_app_copy table
 const wordsmithStore: Array<{
@@ -543,6 +550,7 @@ const wordsmithStore: Array<{
   copy_key: string;
   group_name: string;
   portal_name: string;
+  description: string | null;
   scope: string;
   default_text: string;
   custom_text: string | null;
@@ -554,6 +562,7 @@ const wordsmithStore: Array<{
     copy_key: "policy_language.refundable_language",
     group_name: "Policy Language",
     portal_name: "Refundable Language",
+    description: POLICY_LANGUAGE_DESCRIPTION,
     scope: "tenant",
     default_text: "Full refund",
     custom_text: null,
@@ -565,6 +574,7 @@ const wordsmithStore: Array<{
     copy_key: "policy_language.refundable_language_subtitle",
     group_name: "Policy Language",
     portal_name: "Refundable Language Subtitle",
+    description: POLICY_LANGUAGE_DESCRIPTION,
     scope: "tenant",
     default_text: "Cancel and get your deposit back",
     custom_text: null,
@@ -576,6 +586,7 @@ const wordsmithStore: Array<{
     copy_key: "policy_language.partially_refundable_language",
     group_name: "Policy Language",
     portal_name: "Partially Refundable Language",
+    description: POLICY_LANGUAGE_DESCRIPTION,
     scope: "tenant",
     default_text: "Deposit kept",
     custom_text: null,
@@ -587,6 +598,7 @@ const wordsmithStore: Array<{
     copy_key: "policy_language.partially_refundable_language_subtitle",
     group_name: "Policy Language",
     portal_name: "Partially Refundable Language Subtitle",
+    description: POLICY_LANGUAGE_DESCRIPTION,
     scope: "tenant",
     default_text: "Cancellation fee applies",
     custom_text: null,
@@ -598,6 +610,7 @@ const wordsmithStore: Array<{
     copy_key: "policy_language.non_refundable_language",
     group_name: "Policy Language",
     portal_name: "Non-Refundable Language",
+    description: POLICY_LANGUAGE_DESCRIPTION,
     scope: "tenant",
     default_text: "Nothing back",
     custom_text: null,
@@ -609,6 +622,7 @@ const wordsmithStore: Array<{
     copy_key: "policy_language.non_refundable_language_subtitle",
     group_name: "Policy Language",
     portal_name: "Non-Refundable Language Subtitle",
+    description: POLICY_LANGUAGE_DESCRIPTION,
     scope: "tenant",
     default_text: "Stay is fully paid and locked",
     custom_text: null,
@@ -620,6 +634,7 @@ const wordsmithStore: Array<{
     copy_key: "policy_language.at_time_of_booking",
     group_name: "Policy Language",
     portal_name: "At Time of Booking",
+    description: POLICY_LANGUAGE_DESCRIPTION,
     scope: "tenant",
     default_text: "Due today",
     custom_text: null,
@@ -631,6 +646,7 @@ const wordsmithStore: Array<{
     copy_key: "policy_language.at_time_of_booking_subtitle",
     group_name: "Policy Language",
     portal_name: "At Time of Booking Subtitle",
+    description: POLICY_LANGUAGE_DESCRIPTION,
     scope: "tenant",
     default_text: "Amount charged once confirmed",
     custom_text: null,
@@ -642,6 +658,7 @@ const wordsmithStore: Array<{
     copy_key: "policy_language.next_due_date",
     group_name: "Policy Language",
     portal_name: "Next Due Date",
+    description: POLICY_LANGUAGE_DESCRIPTION,
     scope: "tenant",
     default_text: "Final payment",
     custom_text: null,
@@ -653,6 +670,7 @@ const wordsmithStore: Array<{
     copy_key: "policy_language.next_due_date_subtitle",
     group_name: "Policy Language",
     portal_name: "Next Due Date Subtitle",
+    description: POLICY_LANGUAGE_DESCRIPTION,
     scope: "tenant",
     default_text: "Remaining amount due",
     custom_text: null,
@@ -664,6 +682,7 @@ const wordsmithStore: Array<{
     copy_key: "feature_section.headline_1",
     group_name: "Feature Section",
     portal_name: "Feature Headline 1",
+    description: FEATURE_SECTION_DESCRIPTION,
     scope: "tenant",
     default_text: "Disappear for a While",
     custom_text: null,
@@ -675,6 +694,7 @@ const wordsmithStore: Array<{
     copy_key: "feature_section.paragraph_1",
     group_name: "Feature Section",
     portal_name: "Feature Paragraph 1",
+    description: FEATURE_SECTION_DESCRIPTION,
     scope: "tenant",
     default_text:
       "Trade pavement for mountain air and the kind of quiet that makes you forget what day it is.",
@@ -688,6 +708,7 @@ const wordsmithStore: Array<{
     copy_key: "feature_section.headline_2",
     group_name: "Feature Section",
     portal_name: "Feature Headline 2",
+    description: FEATURE_SECTION_DESCRIPTION,
     scope: "tenant",
     default_text: "Soak It All In",
     custom_text: null,
@@ -699,6 +720,7 @@ const wordsmithStore: Array<{
     copy_key: "feature_section.paragraph_2",
     group_name: "Feature Section",
     portal_name: "Feature Paragraph 2",
+    description: FEATURE_SECTION_DESCRIPTION,
     scope: "tenant",
     default_text:
       "Sauna, outdoor hangs, long baths and plenty of ways to slow the whole operation down.",
@@ -712,6 +734,7 @@ const wordsmithStore: Array<{
     copy_key: "feature_section.headline_3",
     group_name: "Feature Section",
     portal_name: "Feature Headline 3",
+    description: FEATURE_SECTION_DESCRIPTION,
     scope: "tenant",
     default_text: "Better Together",
     custom_text: null,
@@ -723,6 +746,7 @@ const wordsmithStore: Array<{
     copy_key: "feature_section.paragraph_3",
     group_name: "Feature Section",
     portal_name: "Feature Paragraph 3",
+    description: FEATURE_SECTION_DESCRIPTION,
     scope: "tenant",
     default_text:
       "Dinner, drinks, fireside nights and whatever happens next. Cowboy is made for gathering.",
@@ -2074,6 +2098,107 @@ export async function handleLocalMockApiRequest(
       }
       return json({ ok: true, items: wordsmithStore });
     }
+  }
+
+  if (pathname === "/api/admin/app-copy" && method === "GET") {
+    const rawLoc = url.searchParams.get("location")?.trim() || null;
+    const normalizedLoc =
+      rawLoc && rawLoc !== "all" && rawLoc !== "portfolio" ? rawLoc : null;
+    const matchedLoc = normalizedLoc
+      ? (LOCATIONS.find(
+          (loc) => loc.id === normalizedLoc || loc.slug === normalizedLoc,
+        ) ?? null)
+      : null;
+    const selectedLocationId = matchedLoc ? matchedLoc.id : normalizedLoc;
+
+    const definitions = wordsmithStore.map((item, idx) => {
+      const tenantText = item.custom_text;
+      const propertyText = selectedLocationId
+        ? (wordsmithPropertyOverrides.get(
+            `${item.copy_key}::${selectedLocationId}`,
+          ) ?? null)
+        : null;
+      const effectiveText =
+        propertyText !== null
+          ? propertyText
+          : tenantText !== null
+            ? tenantText
+            : item.default_text;
+      const source: "system" | "tenant" | "property" =
+        propertyText !== null
+          ? "property"
+          : tenantText !== null
+            ? "tenant"
+            : "system";
+      return {
+        copyKey: item.copy_key,
+        groupName: item.group_name,
+        portalName: item.portal_name,
+        description: item.description,
+        valueType: "text" as const,
+        defaultText: item.default_text,
+        defaultIconPath: null,
+        isGlobal: false,
+        sortOrder: idx + 1,
+        tenantOverride:
+          tenantText !== null ? { text: tenantText, iconId: null } : null,
+        propertyOverride:
+          propertyText !== null ? { text: propertyText, iconId: null } : null,
+        effectiveText,
+        effectiveIconId: null,
+        effectiveIconPath: null,
+        source,
+      };
+    });
+
+    return json({
+      definitions,
+      locations: LOCATIONS.map(({ id, name, slug }) => ({ id, name, slug })),
+      selectedLocationId,
+    });
+  }
+
+  const appCopyMatch = pathname.match(/^\/api\/admin\/app-copy\/([^/]+)$/);
+  if (appCopyMatch && method === "PUT") {
+    const copyKey = decodeURIComponent(appCopyMatch[1]);
+    const target = wordsmithStore.find((item) => item.copy_key === copyKey);
+    if (!target) {
+      return json({ error: "not_found" }, 404);
+    }
+    const scope = body?.scope === "property" ? "property" : "tenant";
+    const inherit = body?.inherit === true;
+    const rawLocationId =
+      typeof body?.locationId === "string" ? body.locationId.trim() : "";
+    if (scope === "property") {
+      if (!rawLocationId) {
+        return json({ error: "location_id_required" }, 400);
+      }
+      const overrideKey = `${copyKey}::${rawLocationId}`;
+      if (inherit) {
+        wordsmithPropertyOverrides.delete(overrideKey);
+      } else {
+        const text = typeof body?.text === "string" ? body.text : "";
+        const problem = validateAppCopyText(target.group_name, text);
+        if (problem) {
+          return json({ error: problem }, 400);
+        }
+        wordsmithPropertyOverrides.set(overrideKey, text);
+      }
+      return json({ ok: true, copyKey, scope, locationId: rawLocationId });
+    }
+    if (inherit) {
+      target.custom_text = null;
+      target.value = target.default_text;
+    } else {
+      const text = typeof body?.text === "string" ? body.text : "";
+      const problem = validateAppCopyText(target.group_name, text);
+      if (problem) {
+        return json({ error: problem }, 400);
+      }
+      target.custom_text = text;
+      target.value = text;
+    }
+    return json({ ok: true, copyKey, scope, locationId: null });
   }
 
   if (pathname === "/api/admin/policies/lookups" && method === "GET") {

@@ -651,7 +651,7 @@ function PageShellInner({
               <DropdownMenu>
                 <DropdownMenuTrigger
                   disabled={
-                    isSwitchingDelivered || Boolean(authorizedPropertyId)
+                    !isSwitchingDelivered || Boolean(authorizedPropertyId)
                   }
                   render={<Button type="button" variant="outline" size="sm" />}
                 >

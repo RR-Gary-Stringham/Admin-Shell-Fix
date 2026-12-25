@@ -5,7 +5,7 @@ import * as React from "react";
 import { cn } from "@lib/utils.ts";
 import { Button } from "@components/ui/button.tsx";
 import { InfoTooltip } from "@components/ui/tooltip.tsx";
-import { DEFAULT_IMAGE_CONFIG, type ImageConfig } from "@lib/imageConfig";
+import { DEFAULT_IMAGE_CONFIG, type ImageConfig } from "@lib/image-config";
 import { SmartImage, useImageConfig } from "./SmartImage";
 
 export type PhotoAssetReductionStep = 0 | 1 | 2 | 3;

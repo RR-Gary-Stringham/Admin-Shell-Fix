@@ -3,6 +3,7 @@ import type { SectionPageMeta } from "@components/layouts/section-layout-types";
 import { BenefitsPanel } from "@components/pages/details/BenefitPanel";
 import { HighlightPanel } from "@components/pages/details/HighlightPanel";
 import { PropertyEditor } from "@components/pages/details/PropertyEditor";
+import { WordsmithSection } from "@components/pages/content/WordsmithSection";
 import { RoomTypeEditor } from "@components/pages/rooms/RoomTypeEditor";
 import { getAdminPageBySlug } from "@lib/navigation";
 import {
@@ -22,6 +23,7 @@ const ITEM_DETAIL_SECTIONS = new Set([
   "highlights",
   "rooms",
   "amenities",
+  "wordsmith",
 ]);
 
 interface SectionItemPageProps {
@@ -136,6 +138,10 @@ export default async function SectionItemPage({
             filterCategories: page.filterCategories ?? ["Rooms"],
           }}
         />
+      );
+    case "wordsmith":
+      return (
+        <WordsmithSection pageMeta={pageMeta} initialItemId={decodedItemId} />
       );
     default:
       notFound();

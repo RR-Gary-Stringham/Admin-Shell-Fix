@@ -78,7 +78,7 @@ export function IconPicker({
         <label className="flex min-w-52 flex-1 flex-col gap-1 text-sm">
           {label}
           <select
-            className="oc-input"
+            className="h-(--ap-input-height,var(--ap-control-height,2.25rem)) w-full rounded-(--ap-input-radius,var(--radius)) border-(length:--ap-input-border-width,1px) border-border/60 bg-background/70 px-(--ap-input-padding,0.75rem) py-(--ap-control-py,0.25rem) text-sm text-foreground shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/40"
             aria-label={label}
             value={value ?? ""}
             disabled={disabled}

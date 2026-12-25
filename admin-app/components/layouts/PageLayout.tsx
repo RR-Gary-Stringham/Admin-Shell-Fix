@@ -368,7 +368,10 @@ export function PageLayout<TItem = unknown>({
                     aria-label={filter.ariaLabel}
                     className="w-auto min-w-36"
                   >
-                    <SelectValue placeholder={filter.placeholder} />
+                    <SelectValue placeholder={filter.placeholder}>
+                      {filter.options.find((opt) => opt.value === filter.value)
+                        ?.label ?? filter.placeholder}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {filter.options.map((opt) => (

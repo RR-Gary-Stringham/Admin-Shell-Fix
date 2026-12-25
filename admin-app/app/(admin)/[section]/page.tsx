@@ -7,6 +7,7 @@ import { DataSyncPanel } from "@components/pages/settings/DataSyncPanel";
 import { IconLibrarySection } from "@components/pages/content/IconLibrarySection";
 import { InstagramFeedPanel } from "@components/pages/content/InstagramFeedPanel";
 import { MediaLibrarySection } from "@components/pages/content/MediaLibrarySection";
+import { WordsmithSection } from "@components/pages/content/WordsmithSection";
 import {
   EventPanel,
   LocalInsightPanel,
@@ -49,6 +50,7 @@ const DIRECTORY_MANAGED_SECTIONS = new Set([
   "highlights",
   "rooms",
   "amenities",
+  "wordsmith",
 ]);
 
 /** Single-screen utility routes rendered directly in PageLayout component-slot. */
@@ -134,6 +136,8 @@ function renderSectionContent(
       return <IconLibrarySection />;
     case "media":
       return <MediaLibrarySection />;
+    case "wordsmith":
+      return <WordsmithSection pageMeta={pageMeta} />;
     case "users-access":
       return <UsersAccessPanel canManage={canManageSettings} />;
     case "data-sync":
