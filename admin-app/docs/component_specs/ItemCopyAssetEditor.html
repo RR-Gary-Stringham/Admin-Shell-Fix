@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ItemLayout — Slot Spec (2-Field / 3-Field)</title>
+  <title>ItemLayout — Feature Editor Slot Spec (2-Field / 3-Field)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -121,7 +121,7 @@
     style="background-color: var(--wf-toggle-inactive);" aria-label="Wireframe layout controls (not part of component)">
     <div class="flex flex-wrap items-center gap-2">
       <span class="label" style="color: #52525b;">Wireframe Controls</span>
-      <span class="label" style="color: #18181b;">PageShell &amp; PageLayout → Active ItemLayout Nav + Slot</span>
+      <span class="label" style="color: #18181b;"> PageShell &amp; PageLayout → Active ItemViewLayout Nav + ItemCopyAssetEditor Slot</span>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
@@ -199,7 +199,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-zinc-300 pb-3">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="slot-label dark">Layer 3: ItemViewLayout</span>
-                <span id="layoutStateBadge" class="label">slot ItemCopyAssetEditor (2 fields — headline.prop, body.prop)</span>
+                <span id="layoutStateBadge" class="label">slot: ItemCopyAssetEditor (2 fields — headline.prop, body.prop)</span>
               </div>
               <span class="label">Mounted inside PageLayout Component Slot</span>
             </div>
@@ -255,13 +255,13 @@
             </div>
 
             <!-- =========================================================
-                 ACTIVE BOTTOM COMPONENT SLOT (Layouts)
+                 ACTIVE BOTTOM COMPONENT SLOT (Feature Editor Layouts)
                  ========================================================= -->
-            <div data-border-intent="component" class="flex flex-1 flex-col gap-5 rounded-md p-4 sm:p-5"
-              aria-label="Component Slot">
+            <div data-border-intent="component" class="flex flex-col gap-5 rounded-md p-4 sm:p-5"
+              aria-label="Feature Editor Component Slot">
 
-              <!-- Two-Column Grid -->
-              <div class="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(260px,0.9fr)_minmax(0,1.4fr)]">
+              <!-- Two-Column Feature Editor Grid -->
+              <div class="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(260px,0.9fr)_minmax(0,1.4fr)]">
 
                 <!-- LEFT COLUMN: Preview Copy Card + IconAssetField -->
                 <div class="flex flex-col gap-4">
@@ -270,7 +270,7 @@
                   <div data-border-intent="guide" class="flex flex-col gap-2.5 rounded-lg p-5">
                     <span class="label">sys_app_copy.description</span>
                     <h3 class="font-mono text-2xl font-semibold tracking-tight text-zinc-900">
-                      Headline
+                      Feature 1
                     </h3>
                     <p class="text-sm text-zinc-700">
                       Body Description
@@ -279,7 +279,7 @@
                   </div>
 
                   <!-- IconAssetField (icon-asset-field.tsx) -->
-                  <div data-border-intent="guide" class="flex items-center justify-start gap-3 rounded-lg p-5">
+                  <div data-border-intent="guide" class="flex flex-1 items-center justify-start gap-3 rounded-lg p-5">
                     <!-- Square Icon Preview -->
                     <div data-border-intent="guide"
                       class="flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-md bg-white">
@@ -321,7 +321,7 @@
                 </div>
 
                 <!-- RIGHT COLUMN: Form Fields + Action Footer -->
-                <div class="flex flex-col justify-between gap-4">
+                <div class="flex flex-col gap-4">
                   <div class="flex flex-col gap-4">
 
                     <!-- Field 1: Headline -->
@@ -359,7 +359,7 @@
                     </div>
 
                     <!-- Field 3: Body -->
-                    <div data-border-intent="guide" class="flex flex-1 flex-col gap-2 rounded-lg p-3.5">
+                    <div data-border-intent="guide" class="flex flex-col gap-2 rounded-lg p-3.5">
                       <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap items-center gap-2">
                           <span class="text-xs font-semibold text-zinc-900">Body</span>
@@ -368,28 +368,41 @@
                         </div>
                         <span class="label" style="color: var(--ap-text);">body.prop</span>
                       </div>
-                      <div class="flex flex-1 flex-col gap-1">
+                      <div class="flex flex-col gap-1">
                         <textarea rows="4" aria-label="Body"
-                          class="min-h-[96px] w-full flex-1 rounded border border-transparent bg-zinc-100 p-3 text-xs text-zinc-900 focus:border-zinc-400 focus:bg-white focus:outline-none"></textarea>
+                          class="min-h-[96px] w-full rounded border border-transparent bg-zinc-100 p-3 text-xs text-zinc-900 focus:border-zinc-400 focus:bg-white focus:outline-none"></textarea>
                         <span class="self-end font-mono text-[10px] text-zinc-400 tabular-nums">20 Characters</span>
                       </div>
                     </div>
 
                   </div>
 
-                  <!-- Bottom Action Pair: [Save] [Reset] -->
-                  <div class="flex items-center justify-end gap-2 pt-1">
-                    <button type="button" data-border-intent="component"
-                      class="inline-flex h-9 items-center justify-center rounded-md px-5 text-xs font-medium text-zinc-900 hover:bg-zinc-100">
-                      Save
-                    </button>
-                    <button type="button" data-border-intent="component" aria-label="Reset changes" title="Reset changes"
-                      class="inline-flex h-9 w-9 items-center justify-center rounded-md text-zinc-700 hover:bg-zinc-100">
-                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-                        <path d="M3 3v5h5"></path>
-                      </svg>
-                    </button>
+                  <!-- Bottom Action Bar: [Global Toggle] ... [Save] [Reset] -->
+                  <div data-border-intent="guide" class="flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-2.5">
+                    <!-- Left: Global Toggle (switch.tsx) -->
+                    <div class="flex items-center gap-2.5">
+                      <span class="text-xs font-medium text-zinc-900">Global</span>
+                      <button id="globalSwitch" type="button" role="switch" aria-checked="true" aria-label="Global"
+                        class="relative inline-flex h-[22px] w-[40px] shrink-0 cursor-pointer items-center rounded-full border border-zinc-900 bg-zinc-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2">
+                        <span id="globalSwitchThumb" aria-hidden="true"
+                          class="block h-4 w-4 translate-x-[20px] rounded-full border border-black/10 bg-white transition-transform"></span>
+                      </button>
+                    </div>
+
+                    <!-- Right: Save & Reset Actions -->
+                    <div class="flex items-center gap-2">
+                      <button type="button" data-border-intent="component"
+                        class="inline-flex h-9 items-center justify-center rounded-md px-5 text-xs font-medium text-zinc-900 hover:bg-zinc-100">
+                        Save
+                      </button>
+                      <button type="button" data-border-intent="component" aria-label="Reset changes" title="Reset changes"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-md text-zinc-700 hover:bg-zinc-100">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                          <path d="M3 3v5h5"></path>
+                        </svg>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -437,12 +450,27 @@
         subheadlineField.classList.toggle("flex", includeSubheadline);
 
         layoutStateBadge.textContent = includeSubheadline
-          ? "slot: ItemCopyAssetEditor (3 fields — headline.prop, subheadline.prop, body.prop)"
-          : "slot: ItemCopyAssetEditor (2 fields — headline.prop, body.prop)";
+          ? "slot: FeatureEditor (3 fields — headline.prop, subheadline.prop, body.prop)"
+          : "slot: FeatureEditor (2 fields — headline.prop, body.prop)";
       }
 
       layout2Btn.addEventListener("click", () => setLayoutMode(false));
       layout3Btn.addEventListener("click", () => setLayoutMode(true));
+
+      const globalSwitch = document.getElementById("globalSwitch");
+      const globalSwitchThumb = document.getElementById("globalSwitchThumb");
+
+      globalSwitch.addEventListener("click", () => {
+        const isChecked = globalSwitch.getAttribute("aria-checked") === "true";
+        const next = !isChecked;
+        globalSwitch.setAttribute("aria-checked", String(next));
+        globalSwitch.classList.toggle("bg-zinc-900", next);
+        globalSwitch.classList.toggle("border-zinc-900", next);
+        globalSwitch.classList.toggle("bg-zinc-200", !next);
+        globalSwitch.classList.toggle("border-zinc-400", !next);
+        globalSwitchThumb.classList.toggle("translate-x-[20px]", next);
+        globalSwitchThumb.classList.toggle("translate-x-[2px]", !next);
+      });
     })();
   </script>
 </body>
