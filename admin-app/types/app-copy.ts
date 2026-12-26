@@ -4,6 +4,7 @@ import type { PolicyLanguage } from "./policy-language.ts";
 
 export type AppCopyValueType = "text" | "icon";
 export type AppCopyScope = "system" | "tenant" | "property";
+export type AppCopyContentSlot = "headline" | "subheadline" | "body" | "icon";
 
 export const POLICY_LANGUAGE_GROUP = "Policy Language";
 export const FEATURE_SECTION_GROUP = "Feature Section";
@@ -53,6 +54,13 @@ export const FEATURE_SECTION_SLOTS = [
   },
 ] as const;
 
+export interface AppCopyGroupView {
+  id: string;
+  name: string;
+  description: string | null;
+  sortOrder: number;
+}
+
 export interface AppCopyOverride {
   text: string | null;
   iconId: string | null;
@@ -60,12 +68,17 @@ export interface AppCopyOverride {
 
 export interface AppCopyDefinitionView {
   copyKey: string;
+  groupId?: string | null;
   groupName: string;
+  subgroup?: string | null;
+  subgroupDescription?: string | null;
   portalName: string;
   description: string | null;
+  contentSlot?: AppCopyContentSlot | string | null;
   valueType: AppCopyValueType;
   defaultText: string;
   defaultIconPath: string | null;
+  maxCharacters?: number | null;
   isGlobal: boolean;
   sortOrder: number;
   tenantOverride: AppCopyOverride | null;
@@ -74,6 +87,19 @@ export interface AppCopyDefinitionView {
   effectiveIconId: string | null;
   effectiveIconPath: string | null;
   source: AppCopyScope;
+}
+
+export interface AppCopyLocationOption {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface AppCopyResponseView {
+  groups: AppCopyGroupView[];
+  definitions: AppCopyDefinitionView[];
+  locations: AppCopyLocationOption[];
+  selectedLocationId: string | null;
 }
 
 export interface GuestAppCopyItem {
@@ -88,10 +114,12 @@ export interface GuestAppCopyItem {
 /**
  * Validate a text override. Policy Language rejects CR/LF and counts JS
  * UTF-16 code units (string.length), matching the admin counter and server.
+ * When `maxCharacters` is defined on the definition metadata, enforce it too.
  */
 export function validateAppCopyText(
   groupName: string,
   text: string,
+  maxCharacters?: number | null,
 ): string | null {
   if (typeof text !== "string") return "text_required";
   if (text.length > APP_COPY_TEXT_MAX_LENGTH) return "text_too_long";
@@ -99,6 +127,14 @@ export function validateAppCopyText(
     if (text.length > POLICY_LANGUAGE_MAX_LENGTH)
       return "policy_language_too_long";
     if (/[\r\n]/.test(text)) return "policy_language_single_line";
+  }
+  if (
+    typeof maxCharacters === "number" &&
+    Number.isFinite(maxCharacters) &&
+    maxCharacters > 0 &&
+    text.length > maxCharacters
+  ) {
+    return `max_characters_exceeded_${maxCharacters}`;
   }
   return null;
 }

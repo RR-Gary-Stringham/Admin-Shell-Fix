@@ -22,47 +22,37 @@ import {
 } from "@components/ui/dialog";
 import { ErrorPanel } from "@components/ui/panel-states";
 import type { AdminApi } from "@lib/api";
-import { useAdminResource } from "@lib/use-admin-resource";
 import { cn } from "@lib/utils";
 import {
   type AppCopyDefinitionView,
-  FEATURE_SECTION_SLOTS,
+  type AppCopyGroupView,
+  type AppCopyLocationOption,
   POLICY_LANGUAGE_GROUP,
   POLICY_LANGUAGE_MAX_LENGTH,
   validateAppCopyText,
 } from "@_types/app-copy";
 import { ArrowLeft, ArrowRight, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconPicker } from "./IconPicker";
 
-interface LocationOption {
-  id: string;
-  name: string;
-  slug: string;
-}
-
-/** Extended shape accommodating optional D1 subgroup description columns. */
-interface WordsmithDefinition extends AppCopyDefinitionView {
-  subgroupDescription?: string | null;
-  subgroup_description?: string | null;
-}
-
 interface WordsmithResponse {
-  definitions: WordsmithDefinition[];
-  locations: LocationOption[];
+  groups?: AppCopyGroupView[];
+  definitions: AppCopyDefinitionView[];
+  locations: AppCopyLocationOption[];
   selectedLocationId: string | null;
 }
 
 interface CopyGroupSummary {
-  slug: string;
+  id: string;
   name: string;
   description: string | null;
-  definitions: WordsmithDefinition[];
+  sortOrder: number;
+  definitions: AppCopyDefinitionView[];
   customizedCount: number;
 }
 
-interface CopyAssetSlot {
+interface CopySubgroupSlot {
   id: string;
   label: string;
   previewDescription: string | null;
@@ -71,21 +61,23 @@ interface CopyAssetSlot {
   showHeadline: boolean;
   showSubheadline: boolean;
   showBody: boolean;
-  headlineDef?: WordsmithDefinition;
-  headlineLabel?: string;
-  subheadlineDef?: WordsmithDefinition;
-  subheadlineLabel?: string;
-  bodyDef?: WordsmithDefinition;
-  bodyLabel?: string;
-  bodySingleLine?: boolean;
-  iconDef?: WordsmithDefinition;
+  isGlobal: boolean;
+  headlineDef?: AppCopyDefinitionView;
+  subheadlineDef?: AppCopyDefinitionView;
+  bodyDef?: AppCopyDefinitionView;
+  iconDef?: AppCopyDefinitionView;
+}
+
+interface FieldDraft {
+  text?: string;
+  iconId?: string | null;
 }
 
 const WORDSMITH_TITLE = "Wordsmith";
 const WORDSMITH_DESCRIPTION =
   "Customize guest-facing policy labels and feature copy across your portfolio or override individual properties.";
 
-function toGroupSlug(groupName: string): string {
+function toGroupIdFallback(groupName: string): string {
   return groupName
     .trim()
     .toLowerCase()
@@ -93,160 +85,172 @@ function toGroupSlug(groupName: string): string {
     .replace(/^-|-$/g, "");
 }
 
-function getSubgroupDescription(
-  ...defs: (WordsmithDefinition | undefined)[]
-): string | null {
-  for (const def of defs) {
-    const val = def?.subgroupDescription ?? def?.subgroup_description;
-    if (typeof val === "string" && val.trim()) return val.trim();
+function getFieldLimit(def: AppCopyDefinitionView | undefined): number | undefined {
+  if (!def) return undefined;
+  if (
+    typeof def.maxCharacters === "number" &&
+    Number.isFinite(def.maxCharacters) &&
+    def.maxCharacters > 0
+  ) {
+    return def.maxCharacters;
   }
-  return null;
+  if (def.groupName === POLICY_LANGUAGE_GROUP) {
+    return POLICY_LANGUAGE_MAX_LENGTH;
+  }
+  return undefined;
 }
 
-function getDescription(
-  ...defs: (WordsmithDefinition | undefined)[]
-): string | null {
-  for (const def of defs) {
-    if (typeof def?.description === "string" && def.description.trim()) {
-      return def.description.trim();
-    }
-  }
-  return null;
-}
-
-/**
- * Group flat `sys_app_copy` definitions into logical `ItemCopyAssetEditor` slots:
- * - Feature Section pairs headline_i + paragraph_i (+ optional icon_i)
- * - Policy Language pairs each primary label with its matching `_subtitle`
- * - Any other keys render cleanly as standalone single-field editors
- */
-function buildGroupSlots(definitions: WordsmithDefinition[]): CopyAssetSlot[] {
-  const byKey = new Map(definitions.map((def) => [def.copyKey, def]));
-  const consumed = new Set<string>();
-  const slots: CopyAssetSlot[] = [];
-
-  for (const featureSlot of FEATURE_SECTION_SLOTS) {
-    const headlineDef = byKey.get(featureSlot.headline);
-    const bodyDef = byKey.get(featureSlot.paragraph);
-    const iconDef = byKey.get(featureSlot.icon);
-    if (!headlineDef && !bodyDef && !iconDef) continue;
-
-    if (headlineDef) consumed.add(headlineDef.copyKey);
-    if (bodyDef) consumed.add(bodyDef.copyKey);
-    if (iconDef) consumed.add(iconDef.copyKey);
-
-    slots.push({
-      id: `feature-slot-${featureSlot.index}`,
-      label: headlineDef?.portalName ?? `Feature ${featureSlot.index}`,
-      previewDescription: getDescription(headlineDef, bodyDef, iconDef),
-      previewSubgroupDescription: getSubgroupDescription(
-        headlineDef,
-        bodyDef,
-        iconDef,
-      ),
-      showIcon: Boolean(iconDef),
-      showHeadline: Boolean(headlineDef),
-      showSubheadline: false,
-      showBody: Boolean(bodyDef),
-      headlineDef,
-      headlineLabel: headlineDef?.portalName ?? "Headline",
-      bodyDef,
-      bodyLabel: bodyDef?.portalName ?? "Body",
-      bodySingleLine: false,
-      iconDef,
-    });
-  }
-
-  for (const def of definitions) {
-    if (consumed.has(def.copyKey)) continue;
-
-    const subtitleKey = `${def.copyKey}_subtitle`;
-    const subtitleDef =
-      !def.copyKey.endsWith("_subtitle") && byKey.has(subtitleKey)
-        ? byKey.get(subtitleKey)
-        : undefined;
-
-    if (subtitleDef && !consumed.has(subtitleDef.copyKey)) {
-      consumed.add(def.copyKey);
-      consumed.add(subtitleDef.copyKey);
-      slots.push({
-        id: def.copyKey,
-        label: def.portalName,
-        previewDescription: getDescription(def, subtitleDef),
-        previewSubgroupDescription: getSubgroupDescription(def, subtitleDef),
-        showIcon: false,
-        showHeadline: true,
-        showSubheadline: false,
-        showBody: true,
-        headlineDef: def,
-        headlineLabel: def.portalName,
-        bodyDef: subtitleDef,
-        bodyLabel: subtitleDef.portalName,
-        bodySingleLine: def.groupName === POLICY_LANGUAGE_GROUP,
-      });
-      continue;
-    }
-
-    consumed.add(def.copyKey);
-    const isIcon = def.valueType === "icon";
-    slots.push({
-      id: def.copyKey,
-      label: def.portalName,
-      previewDescription: getDescription(def),
-      previewSubgroupDescription: getSubgroupDescription(def),
-      showIcon: isIcon,
-      showHeadline: !isIcon,
-      showSubheadline: false,
-      showBody: false,
-      headlineDef: isIcon ? undefined : def,
-      headlineLabel: def.portalName,
-      iconDef: isIcon ? def : undefined,
-    });
-  }
-
-  return slots;
-}
-
-function getEditableText(
-  def: WordsmithDefinition | undefined,
-  locationId: string | null,
-): string {
-  if (!def) return "";
-  if (locationId) {
-    return (
-      def.propertyOverride?.text ??
-      def.tenantOverride?.text ??
-      def.defaultText ??
-      ""
-    );
-  }
-  return def.tenantOverride?.text ?? def.defaultText ?? "";
-}
-
-function getEditableIconId(
-  def: WordsmithDefinition | undefined,
+function getSavedOverrideText(
+  def: AppCopyDefinitionView | undefined,
   locationId: string | null,
 ): string | null {
   if (!def) return null;
-  if (locationId) {
-    return (
-      def.propertyOverride?.iconId ??
-      def.tenantOverride?.iconId ??
-      def.effectiveIconId ??
-      null
-    );
-  }
-  return def.tenantOverride?.iconId ?? def.effectiveIconId ?? null;
+  const override = locationId ? def.propertyOverride : def.tenantOverride;
+  if (!override) return null;
+  return override.text !== null && override.text !== undefined
+    ? override.text
+    : null;
 }
 
-function hasActiveOverride(
-  def: WordsmithDefinition | undefined,
+function getSavedOverrideIconId(
+  def: AppCopyDefinitionView | undefined,
+  locationId: string | null,
+): string | null {
+  if (!def) return null;
+  const override = locationId ? def.propertyOverride : def.tenantOverride;
+  if (!override) return null;
+  return override.iconId !== null && override.iconId !== undefined
+    ? override.iconId
+    : null;
+}
+
+function hasTextOverride(
+  def: AppCopyDefinitionView | undefined,
   locationId: string | null,
 ): boolean {
-  if (!def) return false;
-  return locationId
-    ? def.propertyOverride !== null
-    : def.tenantOverride !== null;
+  return getSavedOverrideText(def, locationId) !== null;
+}
+
+function hasIconOverride(
+  def: AppCopyDefinitionView | undefined,
+  locationId: string | null,
+): boolean {
+  return getSavedOverrideIconId(def, locationId) !== null;
+}
+
+function hasAnyOverride(def: AppCopyDefinitionView): boolean {
+  const tenantCustom =
+    def.tenantOverride !== null &&
+    (def.tenantOverride.text !== null || def.tenantOverride.iconId !== null);
+  const propCustom =
+    def.propertyOverride !== null &&
+    (def.propertyOverride.text !== null || def.propertyOverride.iconId !== null);
+  return tenantCustom || propCustom;
+}
+
+function makeDraftKey(locationId: string | null, copyKey: string): string {
+  const scope = locationId ? `property:${locationId}` : "tenant";
+  return `${scope}::${copyKey}`;
+}
+
+/**
+ * Group definitions strictly by their metadata `subgroup` and bind fields
+ * strictly by `contentSlot` (`headline` | `subheadline` | `body` | `icon`) and
+ * `valueType`. No hardcoded copy keys or suffix inference.
+ */
+function buildSubgroupSlots(
+  definitions: AppCopyDefinitionView[],
+): CopySubgroupSlot[] {
+  const sorted = [...definitions].sort((a, b) => a.sortOrder - b.sortOrder);
+  const bySubgroup = new Map<string, AppCopyDefinitionView[]>();
+
+  for (const def of sorted) {
+    const groupKey = def.subgroup?.trim() || def.copyKey;
+    const list = bySubgroup.get(groupKey) ?? [];
+    list.push(def);
+    bySubgroup.set(groupKey, list);
+  }
+
+  const slots: CopySubgroupSlot[] = [];
+
+  for (const [subgroupKey, defs] of bySubgroup.entries()) {
+    let headlineDef: AppCopyDefinitionView | undefined;
+    let subheadlineDef: AppCopyDefinitionView | undefined;
+    let bodyDef: AppCopyDefinitionView | undefined;
+    let iconDef: AppCopyDefinitionView | undefined;
+    const extras: AppCopyDefinitionView[] = [];
+
+    for (const def of defs) {
+      const slotName = def.contentSlot?.trim().toLowerCase();
+      if (def.valueType === "icon" || slotName === "icon") {
+        if (!iconDef) iconDef = def;
+        else extras.push(def);
+      } else if (slotName === "headline") {
+        if (!headlineDef) headlineDef = def;
+        else extras.push(def);
+      } else if (slotName === "subheadline") {
+        if (!subheadlineDef) subheadlineDef = def;
+        else extras.push(def);
+      } else if (slotName === "body") {
+        if (!bodyDef) bodyDef = def;
+        else extras.push(def);
+      } else {
+        extras.push(def);
+      }
+    }
+
+    const subgroupHeading =
+      defs.find((d) => d.subgroup?.trim())?.subgroup?.trim() ??
+      headlineDef?.portalName ??
+      defs[0]?.portalName ??
+      subgroupKey;
+    const previewDescription =
+      headlineDef?.description?.trim() ??
+      defs.find((d) => d.description?.trim())?.description?.trim() ??
+      null;
+
+    if (headlineDef || subheadlineDef || bodyDef || iconDef) {
+      const slotDefs = [headlineDef, subheadlineDef, bodyDef, iconDef].filter(
+        (d): d is AppCopyDefinitionView => Boolean(d),
+      );
+      slots.push({
+        id: subgroupKey,
+        label: subgroupHeading,
+        previewDescription,
+        previewSubgroupDescription: null,
+        showIcon: Boolean(iconDef),
+        showHeadline: Boolean(headlineDef),
+        showSubheadline: Boolean(subheadlineDef),
+        showBody: Boolean(bodyDef),
+        isGlobal:
+          slotDefs.length > 0 && slotDefs.every((def) => def.isGlobal),
+        headlineDef,
+        subheadlineDef,
+        bodyDef,
+        iconDef,
+      });
+    }
+
+    // Ensure definitions with duplicate or unmapped slots still render cleanly
+    for (const extra of extras) {
+      const isIcon = extra.valueType === "icon";
+      slots.push({
+        id: `${subgroupKey}::${extra.copyKey}`,
+        label: extra.portalName,
+        previewDescription: extra.description?.trim() ?? null,
+        previewSubgroupDescription: extra.subgroup?.trim() ?? null,
+        showIcon: isIcon,
+        showHeadline: !isIcon,
+        showSubheadline: false,
+        showBody: false,
+        isGlobal: extra.isGlobal,
+        headlineDef: isIcon ? undefined : extra,
+        iconDef: isIcon ? extra : undefined,
+      });
+    }
+  }
+
+  return slots;
 }
 
 function WordsmithGroupSkeleton() {
@@ -273,10 +277,13 @@ function WordsmithGroupSkeleton() {
 
 interface CopySlotCardProps {
   api: AdminApi;
-  slot: CopyAssetSlot;
+  slot: CopySubgroupSlot;
   locationId: string | null;
   locationName: string | null;
-  onSaved: () => void;
+  drafts: Record<string, FieldDraft>;
+  disabled: boolean;
+  onDraftChange: (copyKey: string, next: FieldDraft | null) => void;
+  onReloadCanonical: () => Promise<boolean>;
 }
 
 function CopySlotCard({
@@ -284,175 +291,169 @@ function CopySlotCard({
   slot,
   locationId,
   locationName,
-  onSaved,
+  drafts,
+  disabled,
+  onDraftChange,
+  onReloadCanonical,
 }: CopySlotCardProps) {
   const scope = locationId ? "property" : "tenant";
-  const initialHeadline = getEditableText(slot.headlineDef, locationId);
-  const initialSubheadline = getEditableText(slot.subheadlineDef, locationId);
-  const initialBody = getEditableText(slot.bodyDef, locationId);
-  const initialIconId = getEditableIconId(slot.iconDef, locationId);
-
-  const syncKey = `${scope}:${locationId ?? ""}:${initialHeadline}\0${initialSubheadline}\0${initialBody}\0${initialIconId ?? ""}`;
-  const [draft, setDraft] = useState<{
-    key: string;
-    headline: string;
-    subheadline: string;
-    body: string;
-    iconId: string | null;
-    feedback: ItemCopyAssetEditorFeedback | null;
-  }>({
-    key: syncKey,
-    headline: initialHeadline,
-    subheadline: initialSubheadline,
-    body: initialBody,
-    iconId: initialIconId,
-    feedback: null,
-  });
-
-  const headline = draft.key === syncKey ? draft.headline : initialHeadline;
-  const subheadline =
-    draft.key === syncKey ? draft.subheadline : initialSubheadline;
-  const body = draft.key === syncKey ? draft.body : initialBody;
-  const iconId = draft.key === syncKey ? draft.iconId : initialIconId;
-  const feedback = draft.key === syncKey ? draft.feedback : null;
-
   const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<ItemCopyAssetEditorFeedback | null>(
+    null,
+  );
   const [iconDialogOpen, setIconDialogOpen] = useState(false);
 
-  const updateDraft = (
-    patch: Partial<{
-      headline: string;
-      subheadline: string;
-      body: string;
-      iconId: string | null;
-      feedback: ItemCopyAssetEditorFeedback | null;
-    }>,
-  ) =>
-    setDraft((prev) => ({
-      key: syncKey,
-      headline:
-        patch.headline !== undefined
-          ? patch.headline
-          : prev.key === syncKey
-            ? prev.headline
-            : initialHeadline,
-      subheadline:
-        patch.subheadline !== undefined
-          ? patch.subheadline
-          : prev.key === syncKey
-            ? prev.subheadline
-            : initialSubheadline,
-      body:
-        patch.body !== undefined
-          ? patch.body
-          : prev.key === syncKey
-            ? prev.body
-            : initialBody,
-      iconId:
-        patch.iconId !== undefined
-          ? patch.iconId
-          : prev.key === syncKey
-            ? prev.iconId
-            : initialIconId,
-      feedback:
-        patch.feedback !== undefined
-          ? patch.feedback
-          : prev.key === syncKey
-            ? prev.feedback
-            : null,
-    }));
+  const readTextState = (def: AppCopyDefinitionView | undefined) => {
+    const savedOverride = getSavedOverrideText(def, locationId);
+    const baseline = savedOverride ?? "";
+    const draft = def ? drafts[makeDraftKey(locationId, def.copyKey)] : undefined;
+    const value = draft && draft.text !== undefined ? draft.text : baseline;
+    const dirty = Boolean(def) && value !== baseline;
+    const hasOverride = savedOverride !== null;
+    const explicitEmpty = savedOverride === "";
+    const preview = dirty
+      ? value
+      : (def?.effectiveText ?? def?.defaultText ?? null);
+    const fieldDisabled = disabled || Boolean(locationId && def?.isGlobal);
+    const note =
+      locationId && def?.isGlobal
+        ? "Global — portfolio only"
+        : explicitEmpty && !dirty
+          ? "Explicit empty override"
+          : null;
+    return {
+      value,
+      baseline,
+      dirty,
+      hasOverride,
+      preview,
+      fieldDisabled,
+      note,
+    };
+  };
 
-  const headlineDirty = Boolean(slot.headlineDef) && headline !== initialHeadline;
-  const subheadlineDirty =
-    Boolean(slot.subheadlineDef) && subheadline !== initialSubheadline;
-  const bodyDirty = Boolean(slot.bodyDef) && body !== initialBody;
-  const iconDirty = Boolean(slot.iconDef) && iconId !== initialIconId;
-  const dirty = headlineDirty || subheadlineDirty || bodyDirty || iconDirty;
+  const headlineState = readTextState(slot.headlineDef);
+  const subheadlineState = readTextState(slot.subheadlineDef);
+  const bodyState = readTextState(slot.bodyDef);
 
-  const hasOverride =
-    hasActiveOverride(slot.headlineDef, locationId) ||
-    hasActiveOverride(slot.subheadlineDef, locationId) ||
-    hasActiveOverride(slot.bodyDef, locationId) ||
-    hasActiveOverride(slot.iconDef, locationId);
+  const savedIconOverride = getSavedOverrideIconId(slot.iconDef, locationId);
+  const iconDraft = slot.iconDef
+    ? drafts[makeDraftKey(locationId, slot.iconDef.copyKey)]
+    : undefined;
+  const iconOverrideId =
+    iconDraft && iconDraft.iconId !== undefined
+      ? iconDraft.iconId
+      : savedIconOverride;
+  const iconDirty = Boolean(slot.iconDef) && iconOverrideId !== savedIconOverride;
+  const iconHasOverride = savedIconOverride !== null;
+  const iconDisabled =
+    disabled || Boolean(locationId && slot.iconDef?.isGlobal);
+  const iconPreviewSrc = iconDirty
+    ? iconOverrideId
+      ? `/api/icons/${encodeURIComponent(iconOverrideId)}.svg${locationId ? `?location=${encodeURIComponent(locationId)}` : ""}`
+      : (slot.iconDef?.defaultIconPath ?? null)
+    : (slot.iconDef?.effectiveIconPath ?? slot.iconDef?.defaultIconPath ?? null);
+
+  const dirty =
+    headlineState.dirty ||
+    subheadlineState.dirty ||
+    bodyState.dirty ||
+    iconDirty;
+
+  const hasScopeOverride =
+    headlineState.hasOverride ||
+    subheadlineState.hasOverride ||
+    bodyState.hasOverride ||
+    iconHasOverride;
 
   const validationError = (() => {
-    if (slot.headlineDef && headlineDirty) {
-      const err = validateAppCopyText(slot.headlineDef.groupName, headline);
-      if (err) return err.replaceAll("_", " ");
-    }
-    if (slot.subheadlineDef && subheadlineDirty) {
+    const check = (
+      def: AppCopyDefinitionView | undefined,
+      state: ReturnType<typeof readTextState>,
+    ) => {
+      if (!def || !state.dirty) return null;
       const err = validateAppCopyText(
-        slot.subheadlineDef.groupName,
-        subheadline,
+        def.groupName,
+        state.value,
+        def.maxCharacters,
       );
-      if (err) return err.replaceAll("_", " ");
-    }
-    if (slot.bodyDef && bodyDirty) {
-      const err = validateAppCopyText(slot.bodyDef.groupName, body);
-      if (err) return err.replaceAll("_", " ");
-    }
-    return null;
+      return err ? err.replaceAll("_", " ") : null;
+    };
+    return (
+      check(slot.headlineDef, headlineState) ??
+      check(slot.subheadlineDef, subheadlineState) ??
+      check(slot.bodyDef, bodyState)
+    );
   })();
 
-  const isPolicyHeadline =
-    slot.headlineDef?.groupName === POLICY_LANGUAGE_GROUP;
-  const isPolicyBody = slot.bodyDef?.groupName === POLICY_LANGUAGE_GROUP;
+  const clearSlotDrafts = () => {
+    for (const def of [
+      slot.headlineDef,
+      slot.subheadlineDef,
+      slot.bodyDef,
+      slot.iconDef,
+    ]) {
+      if (def) onDraftChange(def.copyKey, null);
+    }
+  };
 
   async function handleSave() {
-    if (validationError || !dirty) return;
+    if (validationError || !dirty || disabled) return;
     setBusy(true);
-    updateDraft({ feedback: null });
+    setFeedback(null);
 
     try {
-      const updates: Array<Promise<unknown>> = [];
       const scopePayload = locationId ? { scope, locationId } : { scope };
+      const updates: Array<Promise<unknown>> = [];
+      const savedKeys: string[] = [];
 
-      if (slot.headlineDef && headlineDirty) {
+      const queueText = (
+        def: AppCopyDefinitionView | undefined,
+        state: ReturnType<typeof readTextState>,
+      ) => {
+        if (!def || !state.dirty || state.fieldDisabled) return;
+        savedKeys.push(def.copyKey);
         updates.push(
-          api.put(
-            `/api/admin/app-copy/${encodeURIComponent(slot.headlineDef.copyKey)}`,
-            { ...scopePayload, text: headline },
-          ),
+          api.put(`/api/admin/app-copy/${encodeURIComponent(def.copyKey)}`, {
+            ...scopePayload,
+            text: state.value,
+          }),
         );
-      }
-      if (slot.subheadlineDef && subheadlineDirty) {
-        updates.push(
-          api.put(
-            `/api/admin/app-copy/${encodeURIComponent(slot.subheadlineDef.copyKey)}`,
-            { ...scopePayload, text: subheadline },
-          ),
-        );
-      }
-      if (slot.bodyDef && bodyDirty) {
-        updates.push(
-          api.put(
-            `/api/admin/app-copy/${encodeURIComponent(slot.bodyDef.copyKey)}`,
-            { ...scopePayload, text: body },
-          ),
-        );
-      }
-      if (slot.iconDef && iconDirty) {
+      };
+
+      queueText(slot.headlineDef, headlineState);
+      queueText(slot.subheadlineDef, subheadlineState);
+      queueText(slot.bodyDef, bodyState);
+
+      if (slot.iconDef && iconDirty && !iconDisabled) {
+        savedKeys.push(slot.iconDef.copyKey);
         updates.push(
           api.put(
             `/api/admin/app-copy/${encodeURIComponent(slot.iconDef.copyKey)}`,
-            iconId
-              ? { ...scopePayload, iconId }
+            iconOverrideId
+              ? { ...scopePayload, iconId: iconOverrideId }
               : { ...scopePayload, inherit: true },
           ),
         );
       }
 
+      if (!updates.length) return;
       await Promise.all(updates);
-      updateDraft({
-        feedback: { kind: "ok", text: "Changes saved." },
-      });
-      onSaved();
-    } catch (cause) {
-      updateDraft({
-        feedback: {
+      const refreshed = await onReloadCanonical();
+      if (refreshed) {
+        for (const key of savedKeys) onDraftChange(key, null);
+        setFeedback({ kind: "ok", text: "Changes saved." });
+      } else {
+        setFeedback({
           kind: "error",
-          text: cause instanceof Error ? cause.message : String(cause),
-        },
+          text: "Saved, but failed to refresh resolved copy. Reload to verify.",
+        });
+      }
+    } catch (cause) {
+      // Retain drafts on rejected write so the user can fix and retry
+      setFeedback({
+        kind: "error",
+        text: cause instanceof Error ? cause.message : String(cause),
       });
     } finally {
       setBusy(false);
@@ -461,19 +462,14 @@ function CopySlotCard({
 
   async function handleReset() {
     if (dirty) {
-      updateDraft({
-        headline: initialHeadline,
-        subheadline: initialSubheadline,
-        body: initialBody,
-        iconId: initialIconId,
-        feedback: null,
-      });
+      clearSlotDrafts();
+      setFeedback(null);
       return;
     }
-    if (!hasOverride) return;
+    if (!hasScopeOverride || disabled) return;
 
     setBusy(true);
-    updateDraft({ feedback: null });
+    setFeedback(null);
     try {
       const scopePayload = locationId ? { scope, locationId } : { scope };
       const resets: Array<Promise<unknown>> = [];
@@ -483,39 +479,49 @@ function CopySlotCard({
         slot.bodyDef,
         slot.iconDef,
       ]) {
-        if (hasActiveOverride(def, locationId) && def) {
+        if (!def) continue;
+        if (locationId && def.isGlobal) continue;
+        if (hasTextOverride(def, locationId) || hasIconOverride(def, locationId)) {
           resets.push(
-            api.put(
-              `/api/admin/app-copy/${encodeURIComponent(def.copyKey)}`,
-              { ...scopePayload, inherit: true },
-            ),
+            api.put(`/api/admin/app-copy/${encodeURIComponent(def.copyKey)}`, {
+              ...scopePayload,
+              inherit: true,
+            }),
           );
         }
       }
+      if (!resets.length) return;
       await Promise.all(resets);
-      updateDraft({
-        feedback: { kind: "ok", text: "Reverted to inherited copy." },
-      });
-      onSaved();
-    } catch (cause) {
-      updateDraft({
-        feedback: {
+      const refreshed = await onReloadCanonical();
+      if (refreshed) {
+        clearSlotDrafts();
+        setFeedback({ kind: "ok", text: "Reverted to inherited copy." });
+      } else {
+        setFeedback({
           kind: "error",
-          text: cause instanceof Error ? cause.message : String(cause),
-        },
+          text: "Override cleared, but failed to refresh resolved copy. Reload to verify.",
+        });
+      }
+    } catch (cause) {
+      setFeedback({
+        kind: "error",
+        text: cause instanceof Error ? cause.message : String(cause),
       });
     } finally {
       setBusy(false);
     }
   }
 
-  const helperText = locationId
-    ? hasOverride
-      ? `Property override active for ${locationName ?? locationId}`
-      : `Editing for ${locationName ?? locationId} — saves as a property override`
-    : hasOverride
-      ? "Portfolio override saved"
-      : null;
+  const helperText =
+    locationId && slot.isGlobal
+      ? "Global definition — switch to Portfolio to edit"
+      : locationId
+        ? hasScopeOverride
+          ? `Property override active for ${locationName ?? locationId}`
+          : `Editing for ${locationName ?? locationId} — saves as a property override`
+        : hasScopeOverride
+          ? "Portfolio override saved"
+          : null;
 
   return (
     <>
@@ -524,53 +530,85 @@ function CopySlotCard({
         showHeadline={slot.showHeadline}
         showSubheadline={slot.showSubheadline}
         showBody={slot.showBody}
-        previewLabel={slot.previewDescription}
-        previewFooter={slot.previewSubgroupDescription}
-        iconId={iconId}
-        iconSrc={
-          iconId === initialIconId ? slot.iconDef?.effectiveIconPath : undefined
-        }
+        previewHeading={slot.label}
+        previewDescription={slot.previewDescription}
+        iconId={iconOverrideId}
+        iconSrc={iconPreviewSrc}
+        iconSource={slot.iconDef?.source ?? null}
         iconName={slot.label}
         iconLabel={slot.iconDef?.portalName ?? "Icon"}
         iconTooltip={
           slot.iconDef?.description ??
           "Select an icon from your registry for this slot."
         }
+        iconDisabled={iconDisabled}
+        iconRemoveDisabled={!iconHasOverride && !iconDirty}
         onSelectIcon={() => setIconDialogOpen(true)}
-        onRemoveIcon={() => updateDraft({ iconId: null, feedback: null })}
-        headline={headline}
-        onHeadlineChange={(value) =>
-          updateDraft({ headline: value, feedback: null })
-        }
-        headlineLabel={slot.headlineLabel ?? "Headline"}
+        onRemoveIcon={() => {
+          if (!slot.iconDef) return;
+          setFeedback(null);
+          onDraftChange(slot.iconDef.copyKey, { iconId: null });
+        }}
+        headline={headlineState.value}
+        headlinePreview={headlineState.preview}
+        headlineSource={slot.headlineDef?.source ?? null}
+        headlineDisabled={headlineState.fieldDisabled}
+        headlineNote={headlineState.note}
+        onHeadlineChange={(value) => {
+          if (!slot.headlineDef) return;
+          setFeedback(null);
+          onDraftChange(slot.headlineDef.copyKey, { text: value });
+        }}
+        headlineLabel={slot.headlineDef?.portalName ?? "Headline"}
         headlineTooltip={slot.headlineDef?.description ?? undefined}
-        headlineMaxLength={
-          isPolicyHeadline ? POLICY_LANGUAGE_MAX_LENGTH : undefined
-        }
-        subheadline={subheadline}
-        onSubheadlineChange={(value) =>
-          updateDraft({ subheadline: value, feedback: null })
-        }
-        subheadlineLabel={slot.subheadlineLabel ?? "Subheadline"}
+        headlinePlaceholder={slot.headlineDef?.defaultText ?? ""}
+        headlineMaxLength={getFieldLimit(slot.headlineDef)}
+        subheadline={subheadlineState.value}
+        subheadlinePreview={subheadlineState.preview}
+        subheadlineSource={slot.subheadlineDef?.source ?? null}
+        subheadlineDisabled={subheadlineState.fieldDisabled}
+        subheadlineNote={subheadlineState.note}
+        onSubheadlineChange={(value) => {
+          if (!slot.subheadlineDef) return;
+          setFeedback(null);
+          onDraftChange(slot.subheadlineDef.copyKey, { text: value });
+        }}
+        subheadlineLabel={slot.subheadlineDef?.portalName ?? "Subheadline"}
         subheadlineTooltip={slot.subheadlineDef?.description ?? undefined}
-        body={body}
-        onBodyChange={(value) => updateDraft({ body: value, feedback: null })}
-        bodyLabel={slot.bodyLabel ?? "Body"}
+        subheadlinePlaceholder={slot.subheadlineDef?.defaultText ?? ""}
+        subheadlineMaxLength={getFieldLimit(slot.subheadlineDef)}
+        body={bodyState.value}
+        bodyPreview={bodyState.preview}
+        bodySource={slot.bodyDef?.source ?? null}
+        bodyDisabled={bodyState.fieldDisabled}
+        bodyNote={bodyState.note}
+        onBodyChange={(value) => {
+          if (!slot.bodyDef) return;
+          setFeedback(null);
+          onDraftChange(slot.bodyDef.copyKey, { text: value });
+        }}
+        bodyLabel={slot.bodyDef?.portalName ?? "Body"}
         bodyTooltip={slot.bodyDef?.description ?? undefined}
-        bodyMaxLength={isPolicyBody ? POLICY_LANGUAGE_MAX_LENGTH : undefined}
-        bodySingleLine={slot.bodySingleLine}
+        bodyPlaceholder={slot.bodyDef?.defaultText ?? ""}
+        bodyMaxLength={getFieldLimit(slot.bodyDef)}
+        bodySingleLine={slot.bodyDef?.groupName === POLICY_LANGUAGE_GROUP}
+        showGlobalToggle={true}
+        isGlobal={slot.isGlobal}
+        globalDisabled={true}
+        globalTooltip="Global definitions are shared across all properties and cannot be overridden per location."
         error={validationError}
         feedback={feedback}
         helperText={helperText}
         dirty={dirty}
         saving={busy}
-        canReset={dirty || hasOverride}
+        disabled={disabled}
+        canReset={dirty || (hasScopeOverride && !(locationId && slot.isGlobal))}
         resetLabel={dirty ? "Discard changes" : "Reset to inherited copy"}
         onSave={() => void handleSave()}
         onReset={() => void handleReset()}
       />
 
-      {slot.showIcon ? (
+      {slot.showIcon && slot.iconDef ? (
         <Dialog open={iconDialogOpen} onOpenChange={setIconDialogOpen}>
           <DialogContent>
             <DialogHeader>
@@ -582,11 +620,14 @@ function CopySlotCard({
             <IconPicker
               api={api}
               label="Registry icon"
-              value={iconId}
+              value={iconOverrideId}
               locationId={locationId}
-              onChange={(nextIconId) =>
-                updateDraft({ iconId: nextIconId, feedback: null })
-              }
+              disabled={iconDisabled}
+              onChange={(nextIconId) => {
+                if (!slot.iconDef) return;
+                setFeedback(null);
+                onDraftChange(slot.iconDef.copyKey, { iconId: nextIconId });
+              }}
             />
             <DialogFooter>
               <Button
@@ -608,30 +649,96 @@ export function WordsmithPanel({
   api,
   pageMeta,
   initialItemId,
+  expectedLocationId = null,
 }: {
   api: AdminApi;
   pageMeta?: SectionPageMeta;
   initialItemId?: string | null;
+  expectedLocationId?: string | null;
 }) {
   const router = useRouter();
-  const [selectedGroupSlug, setSelectedGroupSlug] = useState<string | null>(
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(
     initialItemId ?? null,
   );
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [viewMode, setViewMode] = useState<PageLayoutViewMode>("cards");
 
+  const [data, setData] = useState<WordsmithResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, FieldDraft>>({});
+  const requestSeq = useRef(0);
+
   const activeItemParam = pageMeta
     ? (initialItemId ?? null)
-    : selectedGroupSlug;
+    : selectedGroupId;
 
-  const load = useCallback(
-    () => api.get<WordsmithResponse>("/api/admin/app-copy"),
-    [api],
-  );
-  const { data, error, loading, reload } = useAdminResource(load);
+  const fetchCanonical = useCallback(async (): Promise<boolean> => {
+    const seq = ++requestSeq.current;
+    setLoading(true);
+    try {
+      const response = await api.get<WordsmithResponse>("/api/admin/app-copy");
+      if (seq !== requestSeq.current) return false;
+      const responseLoc = response.selectedLocationId ?? null;
+      if (
+        expectedLocationId !== null &&
+        responseLoc !== null &&
+        responseLoc !== expectedLocationId
+      ) {
+        return false;
+      }
+      setData(response);
+      setError(null);
+      return true;
+    } catch (cause) {
+      if (seq !== requestSeq.current) return false;
+      setError(cause instanceof Error ? cause.message : String(cause));
+      return false;
+    } finally {
+      if (seq === requestSeq.current) {
+        setLoading(false);
+      }
+    }
+  }, [api, expectedLocationId]);
+
+  useEffect(() => {
+    const seq = ++requestSeq.current;
+    const run = async () => {
+      try {
+        const response = await api.get<WordsmithResponse>("/api/admin/app-copy");
+        if (seq !== requestSeq.current) return;
+        const responseLoc = response.selectedLocationId ?? null;
+        if (
+          expectedLocationId !== null &&
+          responseLoc !== null &&
+          responseLoc !== expectedLocationId
+        ) {
+          return;
+        }
+        setData(response);
+        setError(null);
+      } catch (cause) {
+        if (seq !== requestSeq.current) return;
+        setError(cause instanceof Error ? cause.message : String(cause));
+      } finally {
+        if (seq === requestSeq.current) {
+          setLoading(false);
+        }
+      }
+    };
+    void run();
+    return () => {
+      requestSeq.current += 1;
+    };
+  }, [api, expectedLocationId]);
 
   const activeLocation = data?.selectedLocationId ?? null;
+  const scopeMismatch =
+    expectedLocationId !== activeLocation && data !== null && error === null;
+  const staleErrorScope =
+    expectedLocationId !== activeLocation && error !== null;
+
   const locations = useMemo(() => data?.locations ?? [], [data?.locations]);
   const locationName = useMemo(
     () =>
@@ -647,32 +754,54 @@ export function WordsmithPanel({
     [data?.definitions],
   );
 
-  // Build directory items directly from sys_app_copy.group_name and description
+  // Build Main Layout cards strictly from the API `groups` catalog (including empty groups)
   const groups = useMemo<CopyGroupSummary[]>(() => {
+    const catalog = data?.groups;
     const map = new Map<string, CopyGroupSummary>();
-    for (const definition of definitions) {
-      const existing = map.get(definition.groupName);
-      const isCustom =
-        definition.tenantOverride !== null ||
-        definition.propertyOverride !== null;
-      if (existing) {
-        existing.definitions.push(definition);
-        if (!existing.description && definition.description?.trim()) {
-          existing.description = definition.description.trim();
-        }
-        if (isCustom) existing.customizedCount += 1;
-      } else {
-        map.set(definition.groupName, {
-          slug: toGroupSlug(definition.groupName),
-          name: definition.groupName,
-          description: definition.description?.trim() || null,
-          definitions: [definition],
-          customizedCount: isCustom ? 1 : 0,
+
+    if (Array.isArray(catalog) && catalog.length > 0) {
+      for (const group of [...catalog].sort(
+        (a, b) => a.sortOrder - b.sortOrder,
+      )) {
+        map.set(group.id, {
+          id: group.id,
+          name: group.name,
+          description: group.description?.trim() || null,
+          sortOrder: group.sortOrder,
+          definitions: [],
+          customizedCount: 0,
         });
       }
     }
-    return [...map.values()];
-  }, [definitions]);
+
+    for (const def of definitions) {
+      const targetId =
+        (def.groupId && map.has(def.groupId) ? def.groupId : null) ??
+        [...map.values()].find((g) => g.name === def.groupName)?.id ??
+        def.groupId ??
+        toGroupIdFallback(def.groupName);
+
+      let summary = map.get(targetId);
+      if (!summary) {
+        summary = {
+          id: targetId,
+          name: def.groupName,
+          description: def.description?.trim() || null,
+          sortOrder: map.size + 1,
+          definitions: [],
+          customizedCount: 0,
+        };
+        map.set(targetId, summary);
+      }
+
+      summary.definitions.push(def);
+      if (hasAnyOverride(def)) {
+        summary.customizedCount += 1;
+      }
+    }
+
+    return [...map.values()].sort((a, b) => a.sortOrder - b.sortOrder);
+  }, [data?.groups, definitions]);
 
   const filteredGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -685,19 +814,38 @@ export function WordsmithPanel({
         `${group.name} ${group.description ?? ""}`.toLowerCase();
       if (groupHaystack.includes(q)) return true;
       return group.definitions.some((def) =>
-        `${def.portalName} ${def.copyKey} ${def.defaultText} ${def.effectiveText ?? ""}`
+        `${def.portalName} ${def.subgroup ?? ""} ${def.copyKey} ${def.defaultText} ${def.effectiveText ?? ""}`
           .toLowerCase()
           .includes(q),
       );
     });
   }, [groups, search, statusFilter]);
 
-  const openGroup = (slug: string) => {
+  const handleDraftChange = useCallback(
+    (copyKey: string, next: FieldDraft | null) => {
+      const key = makeDraftKey(activeLocation, copyKey);
+      setDrafts((prev) => {
+        if (next === null) {
+          if (!(key in prev)) return prev;
+          const copy = { ...prev };
+          delete copy[key];
+          return copy;
+        }
+        return {
+          ...prev,
+          [key]: { ...prev[key], ...next },
+        };
+      });
+    },
+    [activeLocation],
+  );
+
+  const openGroup = (groupId: string) => {
     if (pageMeta) {
-      router.push(`/wordsmith/${encodeURIComponent(slug)}`);
+      router.push(`/wordsmith/${encodeURIComponent(groupId)}`);
       return;
     }
-    setSelectedGroupSlug(slug);
+    setSelectedGroupId(groupId);
   };
 
   const returnToDirectory = () => {
@@ -705,27 +853,26 @@ export function WordsmithPanel({
       router.push("/wordsmith");
       return;
     }
-    setSelectedGroupSlug(null);
-    void reload();
+    setSelectedGroupId(null);
+    void fetchCanonical();
   };
 
   const baseBreadcrumb = pageMeta?.breadcrumb ?? [{ label: WORDSMITH_TITLE }];
   const title = pageMeta?.title ?? WORDSMITH_TITLE;
   const description = pageMeta?.description ?? WORDSMITH_DESCRIPTION;
 
-  // ── Group Detail View (/wordsmith/[groupSlug]) ─────────────────────────────
-  // Renders ItemCopyAssetEditor items inside ItemLayout's body slot.
+  // ── ItemLayout Detail View (/wordsmith/[groupId]) ──────────────────────────
   if (activeItemParam) {
     const activeGroup =
       groups.find(
         (group) =>
-          group.slug === activeItemParam ||
-          group.name.toLowerCase() === activeItemParam.toLowerCase() ||
-          group.definitions.some((def) => def.copyKey === activeItemParam),
+          group.id === activeItemParam ||
+          toGroupIdFallback(group.name) === activeItemParam ||
+          group.name.toLowerCase() === activeItemParam.toLowerCase(),
       ) ?? null;
 
-    const groupSlots = activeGroup
-      ? buildGroupSlots(activeGroup.definitions)
+    const subgroupSlots = activeGroup
+      ? buildSubgroupSlots(activeGroup.definitions)
       : [];
 
     const itemTitle =
@@ -754,12 +901,12 @@ export function WordsmithPanel({
           showTabs={false}
           showDropdown={true}
           items={groups.map((group) => ({
-            id: group.slug,
+            id: group.id,
             title: group.name,
             subtitle: `${group.definitions.length} field${group.definitions.length === 1 ? "" : "s"}`,
             active: group.customizedCount > 0,
           }))}
-          selectedItemId={activeGroup?.slug ?? null}
+          selectedItemId={activeGroup?.id ?? null}
           onSelectItem={openGroup}
           dropdownLabel="Switch copy group"
           dropdownPlaceholder="Select copy group"
@@ -781,7 +928,7 @@ export function WordsmithPanel({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={reload}
+                onClick={() => void fetchCanonical()}
                 disabled={loading}
               >
                 <RefreshCw
@@ -792,10 +939,13 @@ export function WordsmithPanel({
               </Button>
             </div>
 
-            {loading && !data ? (
+            {(loading && !data) || scopeMismatch ? (
               <WordsmithGroupSkeleton />
-            ) : error ? (
-              <ErrorPanel message={error} onRetry={reload} />
+            ) : error || staleErrorScope ? (
+              <ErrorPanel
+                message={error ?? "Unable to load selected location."}
+                onRetry={() => void fetchCanonical()}
+              />
             ) : !activeGroup ? (
               <Card className="flex min-h-48 flex-col items-center justify-center gap-3 p-(--ap-card-padding,1.5rem) text-center">
                 <p className="font-(family-name:--ap-font-subheading) text-base font-medium text-foreground">
@@ -814,16 +964,23 @@ export function WordsmithPanel({
                   Back to Wordsmith
                 </Button>
               </Card>
+            ) : subgroupSlots.length === 0 ? (
+              <Card className="flex min-h-48 flex-col items-center justify-center gap-2 p-(--ap-card-padding,1.5rem) text-center text-sm text-muted-foreground">
+                No copy definitions are assigned to this group yet.
+              </Card>
             ) : (
               <div className="space-y-5">
-                {groupSlots.map((slot) => (
+                {subgroupSlots.map((slot) => (
                   <CopySlotCard
-                    key={`${slot.id}:${activeLocation ?? "tenant"}`}
+                    key={`${activeLocation ?? "tenant"}::${slot.id}`}
                     api={api}
                     slot={slot}
                     locationId={activeLocation}
                     locationName={locationName}
-                    onSaved={reload}
+                    drafts={drafts}
+                    disabled={loading}
+                    onDraftChange={handleDraftChange}
+                    onReloadCanonical={fetchCanonical}
                   />
                 ))}
               </div>
@@ -834,10 +991,9 @@ export function WordsmithPanel({
     );
   }
 
-  // ── Directory View (/wordsmith) ────────────────────────────────────────────
-  // Matches the standard PageLayout chrome:
-  //   Breadcrumbs / Heading / Description
-  //   SearchBar | Filter Dropdown | List/Card view Toggle
+  // ── Main Directory View (/wordsmith) ───────────────────────────────────────
+  // Breadcrumbs / Heading / Description
+  // SearchBar | Filter Dropdown | List/Card view Toggle
   return (
     <PageLayout
       breadcrumb={baseBreadcrumb}
@@ -865,11 +1021,16 @@ export function WordsmithPanel({
       viewMode={viewMode}
       onViewModeChange={setViewMode}
       items={filteredGroups}
-      keyExtractor={(group) => group.slug}
+      keyExtractor={(group) => group.id}
       gridClassName="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
       emptyState={
         <div className="space-y-4">
-          {error ? <ErrorPanel message={error} onRetry={reload} /> : null}
+          {error ? (
+            <ErrorPanel
+              message={error}
+              onRetry={() => void fetchCanonical()}
+            />
+          ) : null}
           <Card className="flex min-h-48 flex-col items-center justify-center gap-2 p-(--ap-card-padding,1.5rem) text-center text-sm text-muted-foreground">
             {loading && !data
               ? "Loading copy groups…"
@@ -880,7 +1041,7 @@ export function WordsmithPanel({
       renderCard={(group) => (
         <button
           type="button"
-          onClick={() => openGroup(group.slug)}
+          onClick={() => openGroup(group.id)}
           className="group flex h-full cursor-pointer flex-col justify-between gap-6 rounded-(--ap-card-radius,var(--radius)) border border-border/60 bg-card p-(--ap-card-padding,1.5rem) text-left transition-colors hover:border-foreground/40 hover:bg-foreground/3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <div className="min-w-0 space-y-2">
@@ -928,7 +1089,7 @@ export function WordsmithPanel({
           <div className="min-w-0 flex-1 space-y-1">
             <button
               type="button"
-              onClick={() => openGroup(group.slug)}
+              onClick={() => openGroup(group.id)}
               className="cursor-pointer border-0 bg-transparent p-0 text-left font-(family-name:--ap-font-subheading) text-base font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:underline"
             >
               {group.name}
@@ -964,7 +1125,7 @@ export function WordsmithPanel({
               variant="outline"
               size="sm"
               aria-label={`Open ${group.name}`}
-              onClick={() => openGroup(group.slug)}
+              onClick={() => openGroup(group.id)}
             >
               Open
             </Button>

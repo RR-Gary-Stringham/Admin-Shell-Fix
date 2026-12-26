@@ -1,12 +1,35 @@
 /** Shared SVG upload / reuse UI with explicit duplicate confirmation. */
+"use client";
 
-import type { AdminApi } from "@lib/api";
-import { ErrorPanel, LoadingPanel } from "@components/ui/panel-states";
-import { useAdminResource } from "@lib/use-admin-resource";
-import { Badge } from "@components/ui/badge";
+import { RegistryIcon } from "@components/globals/RegistryIcon";
+import { ItemLayout } from "@components/layouts/ItemLayout";
+import {
+  PageLayout,
+  type PageLayoutViewMode,
+} from "@components/layouts/PageLayout";
+import type { SectionPageMeta } from "@components/layouts/section-layout-types";
+import { Button } from "@components/ui/button";
+import { Card } from "@components/ui/card";
 import { Checkbox } from "@components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@components/ui/dropdown-menu";
 import { Input } from "@components/ui/input";
 import { Label } from "@components/ui/label";
+import { ErrorPanel, LoadingPanel } from "@components/ui/panel-states";
 import {
   Select,
   SelectContent,
@@ -15,21 +38,35 @@ import {
   SelectValue,
 } from "@components/ui/select";
 import { Switch } from "@components/ui/switch";
-import { Image as ImageIcon, Search, UploadCloud } from "lucide-react";
+import type { AdminApi } from "@lib/api";
+import { useAdminResource } from "@lib/use-admin-resource";
+import { cn } from "@lib/utils";
+import {
+  ArrowLeft,
+  Image as ImageIcon,
+  MoreHorizontal,
+  RefreshCw,
+  Upload,
+  UploadCloud,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Location = { id: string; name: string; slug: string };
 type Match = { id: string; name: string; slug: string; matchType: string };
-type Icon = {
+type IconRecord = {
   id: string;
   name: string;
   slug: string;
   category: string;
   status?: string;
+  view_box?: string | null;
   svg_hash: string;
   is_global: number;
   locationIds: string[];
   linked_ids: Record<string, string[]>;
+  created_at?: string;
+  updated_at?: string;
 };
 type ContentCategory = {
   id: string;
@@ -37,8 +74,61 @@ type ContentCategory = {
   name: string;
   description?: string | null;
 };
-type Registry = { items: Icon[]; categories: ContentCategory[] };
+type Registry = { items: IconRecord[]; categories: ContentCategory[] };
 type SnapshotResult = { snapshotRefreshed?: boolean };
+type Defaults = {
+  items: Array<{
+    settingKey: string;
+    value: unknown;
+    defaultValue: unknown;
+    enabled: boolean;
+  }>;
+  locations: Location[];
+};
+
+export type FeatureIconContext = {
+  id: string;
+  isGlobal: boolean;
+  locationIds: string[];
+  iconId: string | null;
+};
+
+const ICON_LIBRARY_TITLE = "Icon Library";
+const ICON_LIBRARY_DESCRIPTION =
+  "Reusable SVG icons for rooms, policies, amenities, and arrival stories.";
+
+const slugify = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/\.svg$/i, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 140);
+
+function countLinkedRecords(icon: IconRecord): number {
+  return Object.values(icon.linked_ids ?? {}).reduce(
+    (sum, list) => sum + (Array.isArray(list) ? list.length : 0),
+    0,
+  );
+}
+
+function formatScopeLabel(icon: IconRecord): string {
+  if (icon.is_global === 1) return "Global";
+  const count = icon.locationIds?.length ?? 0;
+  if (count === 0) return "No properties";
+  return `${count} ${count === 1 ? "property" : "properties"}`;
+}
+
+function formatCategoryName(
+  code: string,
+  categories: readonly ContentCategory[],
+): string {
+  const found = categories.find((cat) => cat.code === code);
+  if (found?.name) return found.name;
+  if (!code) return "Uncategorized";
+  return code.charAt(0).toUpperCase() + code.slice(1);
+}
+
 function SnapshotRefreshWarning({
   api,
   onRecovered,
@@ -49,13 +139,17 @@ function SnapshotRefreshWarning({
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState("");
   return (
-    <div role="alert" className="space-y-2 text-sm">
+    <div
+      role="alert"
+      className="space-y-2 rounded-md border border-border/60 bg-muted/40 p-3 text-sm"
+    >
       <p>
         Saved, but guest snapshot refresh failed. Guest values may be stale.
       </p>
-      <button
+      <Button
         type="button"
-        className="oc-input"
+        variant="outline"
+        size="sm"
         disabled={retrying}
         onClick={() => {
           setRetrying(true);
@@ -67,49 +161,27 @@ function SnapshotRefreshWarning({
             .finally(() => setRetrying(false));
         }}
       >
-        Retry guest snapshot refresh
-      </button>
-      {error && <p>{error}</p>}
+        <RefreshCw
+          className={cn("size-3.5", retrying && "animate-spin")}
+          aria-hidden="true"
+        />
+        <span>Retry snapshot refresh</span>
+      </Button>
+      {error ? <p className="text-xs text-destructive">{error}</p> : null}
     </div>
   );
 }
-type Defaults = {
-  items: Array<{
-    settingKey: string;
-    value: unknown;
-    defaultValue: unknown;
-    enabled: boolean;
-  }>;
-  locations: Location[];
-};
-export type FeatureIconContext = {
-  id: string;
-  isGlobal: boolean;
-  locationIds: string[];
-  iconId: string | null;
-};
-const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/\.svg$/i, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 140);
-const previewUrl = (icon: Pick<Icon, "id" | "is_global" | "locationIds">) => {
-  const firstLocation = icon.locationIds?.[0];
-  return `/api/icons/${encodeURIComponent(icon.id)}.svg${
-    icon.is_global === 1 || !firstLocation
-      ? ""
-      : `?location=${encodeURIComponent(firstLocation)}`
-  }`;
-};
+
 export function IconUploadControl({
   api,
   feature,
+  embedded = false,
   onSaved,
 }: {
   api: AdminApi;
   feature?: FeatureIconContext;
+  /** Strip outer card chrome when mounted inside a Dialog. */
+  embedded?: boolean;
   onSaved?: () => void;
 }) {
   const load = useCallback(async () => {
@@ -199,6 +271,7 @@ export function IconUploadControl({
           feature.locationIds.every((id) => icon.locationIds?.includes(id)))
       );
     }) ?? [];
+
   async function chooseExisting(iconId: string) {
     if (!feature) {
       setStatus("Existing icon selected. No duplicate was created.");
@@ -223,6 +296,7 @@ export function IconUploadControl({
       setBusy(false);
     }
   }
+
   async function submit(confirmUnique = false) {
     if (!svg || !name.trim() || !slug) {
       setStatus("Select an SVG file and provide its name.");
@@ -261,10 +335,12 @@ export function IconUploadControl({
       );
       setSnapshotFailed(result.snapshotRefreshed === false);
       setStatus(
-        `SVG uploaded as ${name}. ${feature ? "Icon linked to feature." : ""}`,
+        `SVG uploaded as ${name}. ${feature ? "Icon linked to feature." : ""}`.trim(),
       );
       setMatches(null);
       setSvg("");
+      setName("");
+      setSlug("");
       reload();
       onSaved?.();
     } catch (e) {
@@ -273,25 +349,38 @@ export function IconUploadControl({
       setBusy(false);
     }
   }
+
   if (loading && !data) return <LoadingPanel label="Loading icon registry" />;
   if (error) return <ErrorPanel message={error} onRetry={reload} />;
+
+  const categories = data?.registry.categories ?? [];
+  const selectedCategoryLabel = formatCategoryName(category, categories);
+
   return (
-    <section className="space-y-5 rounded-xl border bg-card p-5 shadow-sm">
-      <div className="flex items-start gap-3">
-        <div className="rounded-lg bg-muted p-2">
-          <UploadCloud className="h-5 w-5" />
+    <section
+      className={cn(
+        "space-y-5",
+        !embedded && "rounded-xl border border-border/60 bg-card p-5",
+      )}
+    >
+      {!embedded ? (
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-muted p-2">
+            <UploadCloud className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="font-(family-name:--ap-font-subheading) text-base font-semibold text-foreground">
+              {feature ? "Feature icon" : "Upload SVG icon"}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Add a reusable SVG asset to the shared icon registry.
+            </p>
+          </div>
         </div>
-        <div className="min-w-0">
-          <h3 className="font-heading text-lg">
-            {feature ? "Feature icon" : "Upload SVG icon"}
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            Add a reusable SVG asset to the shared icon registry.
-          </p>
-        </div>
-      </div>
-      {feature && (
-        <label className="flex flex-col gap-1 text-sm">
+      ) : null}
+
+      {feature ? (
+        <div className="flex flex-col gap-1.5 text-sm">
           <Label>Select existing icon</Label>
           <Select
             value={feature.iconId ?? ""}
@@ -301,7 +390,10 @@ export function IconUploadControl({
             }}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Choose an icon…" />
+              <SelectValue placeholder="Choose an icon…">
+                {available.find((i) => i.id === feature.iconId)?.name ??
+                  "Choose an icon…"}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {available.map((item) => (
@@ -311,8 +403,9 @@ export function IconUploadControl({
               ))}
             </SelectContent>
           </Select>
-        </label>
-      )}
+        </div>
+      ) : null}
+
       <div className="space-y-2">
         <Label htmlFor="icon-svg-upload">SVG file</Label>
         <Input
@@ -320,7 +413,7 @@ export function IconUploadControl({
           type="file"
           accept=".svg,image/svg+xml"
           disabled={busy}
-          className="h-auto cursor-pointer file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2"
+          className="h-auto cursor-pointer file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-xs file:font-medium"
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (!file) return;
@@ -333,6 +426,7 @@ export function IconUploadControl({
               .then((text) => {
                 setSvg(text);
                 setMatches(null);
+                setStatus("");
                 const n = file.name
                   .replace(/\.svg$/i, "")
                   .replace(/[-_]+/g, " ");
@@ -345,29 +439,32 @@ export function IconUploadControl({
           }}
         />
         <p className="text-xs text-muted-foreground">
-          SVG only · maximum 100 KB. XML declarations and standard SVG DTD
-          metadata are supported.
+          SVG only · maximum 100 KB.
         </p>
       </div>
-      {svg && (
+
+      {svg ? (
         <>
-          <div className="flex items-center gap-4 rounded-lg border bg-muted/30 p-3">
-            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-md bg-background">
+          <div className="flex items-center gap-4 border-t border-border/35 pt-4">
+            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-md bg-muted/40">
               <img
                 alt="SVG preview"
                 src={`data:image/svg+xml,${encodeURIComponent(svg)}`}
-                className="h-12 w-12 object-contain"
+                className="h-11 w-11 object-contain"
               />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium">SVG loaded successfully</p>
+              <p className="text-sm font-medium text-foreground">
+                SVG ready to upload
+              </p>
               <p className="truncate text-xs text-muted-foreground">
-                {name || "Untitled icon"}.svg
+                {slug || "untitled-icon"}.svg
               </p>
             </div>
           </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="icon-name">Icon name</Label>
               <Input
                 id="icon-name"
@@ -378,8 +475,8 @@ export function IconUploadControl({
                 }}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="icon-slug">Icon path / slug</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="icon-slug">Slug</Label>
               <Input
                 id="icon-slug"
                 value={slug}
@@ -389,8 +486,8 @@ export function IconUploadControl({
                 }}
               />
             </div>
-            {!feature && (
-              <div className="space-y-2">
+            {!feature ? (
+              <div className="space-y-1.5 sm:col-span-2">
                 <Label>Category</Label>
                 <Select
                   value={category}
@@ -400,10 +497,12 @@ export function IconUploadControl({
                   }}
                 >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Category">
+                      {selectedCategoryLabel}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    {(data?.registry.categories ?? []).map((item) => (
+                    {categories.map((item) => (
                       <SelectItem key={item.id} value={item.code}>
                         {item.name}
                       </SelectItem>
@@ -411,17 +510,16 @@ export function IconUploadControl({
                   </SelectContent>
                 </Select>
               </div>
-            )}
+            ) : null}
           </div>
-        </>
-      )}
-      {svg && (
-        <>
-          <div className="flex items-center justify-between rounded-lg border p-3">
+
+          <div className="flex items-center justify-between gap-4 border-t border-border/35 pt-4">
             <div>
-              <p className="text-sm font-medium">Available at every property</p>
+              <p className="text-sm font-medium text-foreground">
+                Available at every property
+              </p>
               <p className="text-xs text-muted-foreground">
-                Make this icon globally reusable.
+                Share this icon across all locations.
               </p>
             </div>
             <Switch
@@ -433,16 +531,17 @@ export function IconUploadControl({
               }}
             />
           </div>
-          {!isGlobal && (
-            <fieldset className="space-y-3 rounded-lg border p-3">
-              <legend className="px-1 text-sm font-medium">
-                Available locations
+
+          {!isGlobal ? (
+            <fieldset className="space-y-2.5">
+              <legend className="text-xs font-medium text-muted-foreground">
+                Available properties
               </legend>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2.5 sm:grid-cols-2">
                 {(data?.defaults?.locations ?? []).map((loc) => (
                   <label
                     key={loc.id}
-                    className="flex items-center gap-2 text-sm"
+                    className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
                   >
                     <Checkbox
                       checked={locationIds.includes(loc.id)}
@@ -454,95 +553,351 @@ export function IconUploadControl({
                         )
                       }
                     />
-                    {loc.name}
+                    <span>{loc.name}</span>
                   </label>
                 ))}
               </div>
             </fieldset>
-          )}
-          {!matches && (
-            <button
-              type="button"
-              className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
-              disabled={busy || (!isGlobal && locationIds.length === 0)}
-              onClick={() => void submit()}
-            >
-              {busy ? "Checking…" : "Check duplicates & upload"}
-            </button>
-          )}
-        </>
-      )}
-      {matches && (
-        <div className="space-y-2 rounded-md border p-3" role="status">
-          <strong className="text-sm">Possible existing icons</strong>
-          <p className="text-xs text-muted-foreground">
-            Select an existing icon, or confirm this is a unique upload.
-          </p>
-          {matches.map((match) => (
-            <div key={match.id} className="flex items-center gap-3">
-              <img
-                alt=""
-                src={previewUrl(
-                  data?.registry.items.find((icon) => icon.id === match.id) ?? {
-                    id: match.id,
-                    is_global: 1,
-                    locationIds: [],
-                  },
-                )}
-                className="h-9 w-9 object-contain"
-              />
-              <span className="flex-1 text-sm">
-                {match.name} — {match.matchType.replaceAll("_", " ")}
-              </span>
-              <button
+          ) : null}
+
+          {!matches ? (
+            <div className="flex justify-end pt-1">
+              <Button
                 type="button"
-                className="oc-input"
-                disabled={busy}
-                onClick={() => void chooseExisting(match.id)}
+                variant="default"
+                loading={busy}
+                disabled={busy || (!isGlobal && locationIds.length === 0)}
+                onClick={() => void submit()}
               >
-                Reuse
-              </button>
+                {busy ? "Checking…" : "Check duplicates & upload"}
+              </Button>
             </div>
-          ))}
+          ) : null}
+        </>
+      ) : null}
+
+      {matches ? (
+        <div
+          className="space-y-3 border-t border-border/35 pt-4"
+          role="status"
+        >
+          <div>
+            <p className="text-sm font-medium text-foreground">
+              Possible existing icons
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Reuse an existing icon or confirm this is a unique upload.
+            </p>
+          </div>
+          <div className="divide-y divide-border/30">
+            {matches.map((match) => {
+              const existing = data?.registry.items.find(
+                (icon) => icon.id === match.id,
+              );
+              return (
+                <div
+                  key={match.id}
+                  className="flex items-center gap-3 py-2.5"
+                >
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-muted/40 text-foreground">
+                    <RegistryIcon
+                      iconId={match.id}
+                      svgHash={existing?.svg_hash}
+                      adminPreview={true}
+                      size={22}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {match.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {match.matchType.replaceAll("_", " ")}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void chooseExisting(match.id)}
+                  >
+                    Reuse
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
           {matches.some((match) => match.matchType !== "similar_name") ? (
-            <p className="text-sm">
+            <p className="text-xs text-muted-foreground">
               Identical SVG content must reuse the existing icon.
             </p>
           ) : (
-            <button
+            <Button
               type="button"
-              className="oc-input"
+              variant="default"
+              size="sm"
               disabled={busy || (!isGlobal && !locationIds.length)}
               onClick={() => void submit(true)}
             >
-              None match — upload unique SVG
-            </button>
+              Upload unique SVG
+            </Button>
           )}
         </div>
-      )}
-      {status && (
-        <p role="status" className="text-sm">
+      ) : null}
+
+      {status ? (
+        <p role="status" className="text-sm text-foreground">
           {status}
         </p>
-      )}
-      {snapshotFailed && (
+      ) : null}
+      {snapshotFailed ? (
         <SnapshotRefreshWarning
           api={api}
           onRecovered={() => setSnapshotFailed(false)}
         />
-      )}
+      ) : null}
     </section>
   );
 }
 
-export function IconRegistryPanel({ api }: { api: AdminApi }) {
-  const [category, setCategory] = useState("");
+interface IconDetailEditorProps {
+  api: AdminApi;
+  icon: IconRecord;
+  categories: readonly ContentCategory[];
+  locations: readonly Location[];
+  activeLocationId: string | null;
+  busy: boolean;
+  onReplacePicked: (icon: IconRecord, svg: string) => void;
+  onVisibilitySaved: (snapshotFailed: boolean) => void;
+  onError: (message: string) => void;
+}
+
+function IconDetailEditor({
+  api,
+  icon,
+  categories,
+  locations,
+  activeLocationId,
+  busy,
+  onReplacePicked,
+  onVisibilitySaved,
+  onError,
+}: IconDetailEditorProps) {
+  const [global, setGlobal] = useState(icon.is_global === 1);
+  const [assigned, setAssigned] = useState<string[]>([
+    ...(icon.locationIds ?? []),
+  ]);
+  const [saving, setSaving] = useState(false);
+
+  const isDirty =
+    global !== (icon.is_global === 1) ||
+    [...assigned].sort().join("|") !==
+      [...(icon.locationIds ?? [])].sort().join("|");
+
+  const linkedCount = countLinkedRecords(icon);
+  const categoryLabel = formatCategoryName(icon.category, categories);
+
+  async function saveVisibility() {
+    setSaving(true);
+    onError("");
+    try {
+      const result = await api.patch<SnapshotResult>(
+        `/api/admin/icons/${encodeURIComponent(icon.id)}/scope`,
+        { isGlobal: global, locationIds: global ? [] : assigned },
+      );
+      onVisibilitySaved(result.snapshotRefreshed === false);
+    } catch (e) {
+      onError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card className="p-(--ap-card-padding,1.25rem) sm:p-6">
+      <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(240px,0.85fr)_minmax(0,1.4fr)]">
+        {/* Left: Focal SVG preview + quiet metadata + replace trigger */}
+        <div className="flex flex-col items-center gap-5 lg:border-r lg:border-border/35 lg:pr-8">
+          <div className="grid aspect-square w-full max-w-60 place-items-center rounded-md bg-muted/35 text-foreground">
+            <RegistryIcon
+              iconId={icon.id}
+              svgHash={icon.svg_hash}
+              locationId={activeLocationId}
+              adminPreview={true}
+              label={`${icon.name} icon`}
+              size={112}
+            />
+          </div>
+
+          <div className="w-full space-y-1 text-center">
+            <p className="font-(family-name:--ap-font-label) text-xs text-muted-foreground">
+              {categoryLabel}
+              <span className="mx-2" aria-hidden="true">
+                ·
+              </span>
+              {formatScopeLabel(icon)}
+              <span className="mx-2" aria-hidden="true">
+                ·
+              </span>
+              <span className="tabular-nums">{linkedCount} linked</span>
+            </p>
+            <p className="truncate font-mono text-[11px] text-muted-foreground/80">
+              {icon.slug}
+              {icon.view_box ? ` · ${icon.view_box}` : ""}
+            </p>
+          </div>
+
+          <label className="inline-flex cursor-pointer">
+            <span className="inline-flex h-9 items-center gap-2 rounded-md border border-border/60 bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted">
+              <Upload className="size-3.5" aria-hidden="true" />
+              <span>Replace SVG</span>
+            </span>
+            <input
+              type="file"
+              accept=".svg,image/svg+xml"
+              className="sr-only"
+              disabled={busy || saving}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                if (file.size > 100_000) {
+                  onError("SVG files must be 100 KB or smaller.");
+                  return;
+                }
+                try {
+                  onReplacePicked(icon, await file.text());
+                } catch (err) {
+                  onError(err instanceof Error ? err.message : String(err));
+                }
+              }}
+            />
+          </label>
+        </div>
+
+        {/* Right: Property visibility controls */}
+        <div className="flex min-w-0 flex-col justify-between gap-6">
+          <div className="space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <h3 className="font-(family-name:--ap-font-subheading) text-base font-semibold text-foreground">
+                  Property visibility
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Choose whether this icon is available across your entire
+                  portfolio or only at selected properties.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 border-t border-border/35 pt-4">
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  Available at every property
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Global icons can be selected from any location.
+                </p>
+              </div>
+              <Switch
+                checked={global}
+                disabled={busy || saving}
+                onCheckedChange={(checked) => {
+                  setGlobal(checked);
+                  if (checked) setAssigned([]);
+                }}
+              />
+            </div>
+
+            {!global ? (
+              <fieldset className="space-y-3 border-t border-border/35 pt-4">
+                <legend className="text-xs font-medium text-muted-foreground">
+                  Assigned properties
+                </legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {locations.map((loc) => (
+                    <label
+                      key={loc.id}
+                      className="flex cursor-pointer items-center gap-2.5 text-sm text-foreground"
+                    >
+                      <Checkbox
+                        checked={assigned.includes(loc.id)}
+                        disabled={busy || saving}
+                        onCheckedChange={(checked) =>
+                          setAssigned((current) =>
+                            checked
+                              ? [...current, loc.id]
+                              : current.filter((id) => id !== loc.id),
+                          )
+                        }
+                      />
+                      <span>{loc.name}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/35 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!isDirty || busy || saving}
+              onClick={() => {
+                setGlobal(icon.is_global === 1);
+                setAssigned([...(icon.locationIds ?? [])]);
+              }}
+            >
+              Reset
+            </Button>
+            <Button
+              type="button"
+              variant={isDirty ? "default" : "outline"}
+              size="sm"
+              loading={saving}
+              disabled={
+                !isDirty || busy || saving || (!global && assigned.length === 0)
+              }
+              onClick={() => void saveVisibility()}
+            >
+              Save visibility
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export function IconRegistryPanel({
+  api,
+  pageMeta,
+  initialItemId,
+  locationId = null,
+}: {
+  api: AdminApi;
+  pageMeta?: SectionPageMeta;
+  initialItemId?: string | null;
+  locationId?: string | null;
+}) {
+  const router = useRouter();
+  const [selectedIconId, setSelectedIconId] = useState<string | null>(
+    initialItemId ?? null,
+  );
+  const [category, setCategory] = useState("all");
   const [statusFilter, setStatusFilter] = useState("active");
+  const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<PageLayoutViewMode>("cards");
+  const [uploadOpen, setUploadOpen] = useState(false);
+
   const load = useCallback(
     () =>
       Promise.all([
         api.get<Registry>("/api/admin/icons", {
-          category: category || undefined,
+          category: category !== "all" ? category : undefined,
           status: statusFilter,
         }),
         api.get<Defaults>("/api/admin/app-settings"),
@@ -554,364 +909,624 @@ export function IconRegistryPanel({ api }: { api: AdminApi }) {
   useEffect(() => {
     reloadRef.current = reload;
   }, [reload]);
-  const [selected, setSelected] = useState<Icon | null>(null);
-  const [global, setGlobal] = useState(true);
-  const [assigned, setAssigned] = useState<string[]>([]);
-  const [status, setStatus] = useState("");
+
+  const [statusMsg, setStatusMsg] = useState("");
   const [snapshotFailed, setSnapshotFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  async function changeStatus(icon: Icon) {
+  const [replacement, setReplacement] = useState<{
+    icon: IconRecord;
+    svg: string;
+  } | null>(null);
+
+  const activeItemParam = pageMeta
+    ? (initialItemId ?? null)
+    : selectedIconId;
+
+  const icons = useMemo(() => data?.registry.items ?? [], [data?.registry.items]);
+  const categories = useMemo(
+    () => data?.registry.categories ?? [],
+    [data?.registry.categories],
+  );
+  const locations = useMemo(
+    () => data?.defaults?.locations ?? [],
+    [data?.defaults?.locations],
+  );
+
+  const visibleIcons = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return icons;
+    return icons.filter((icon) =>
+      `${icon.name} ${icon.slug} ${icon.category}`.toLowerCase().includes(q),
+    );
+  }, [icons, search]);
+
+  const openIcon = (iconId: string) => {
+    setStatusMsg("");
+    if (pageMeta) {
+      router.push(`/icons/${encodeURIComponent(iconId)}`);
+      return;
+    }
+    setSelectedIconId(iconId);
+  };
+
+  const returnToDirectory = () => {
+    setStatusMsg("");
+    if (pageMeta) {
+      router.push("/icons");
+      return;
+    }
+    setSelectedIconId(null);
+  };
+
+  async function changeStatus(icon: IconRecord) {
     const next = (icon.status ?? "active") === "active" ? "inactive" : "active";
     setBusy(true);
-    setStatus("");
+    setStatusMsg("");
     setSnapshotFailed(false);
     try {
       const result = await api.patch<{ status: string } & SnapshotResult>(
         `/api/admin/icons/${encodeURIComponent(icon.id)}/status`,
         { status: next },
       );
-      setStatus(`${icon.name} is now ${result.status}.`);
+      setStatusMsg(`${icon.name} is now ${result.status}.`);
       setSnapshotFailed(result.snapshotRefreshed === false);
-      setSelected(null);
       reloadRef.current();
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : String(e));
+      setStatusMsg(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
   }
-  const [replacement, setReplacement] = useState<{
-    icon: Icon;
-    svg: string;
-  } | null>(null);
+
   async function replaceArtwork() {
     if (!replacement) return;
     setBusy(true);
-    setStatus("");
+    setStatusMsg("");
     setSnapshotFailed(false);
     try {
       const result = await api.put<SnapshotResult>(
-        `/api/admin/icons/${replacement.icon.id}/svg`,
+        `/api/admin/icons/${encodeURIComponent(replacement.icon.id)}/svg`,
         {
           svgContent: replacement.svg,
           expectedHash: replacement.icon.svg_hash,
         },
       );
       setSnapshotFailed(result.snapshotRefreshed === false);
-      setStatus("SVG replaced.");
+      setStatusMsg(`${replacement.icon.name} artwork updated.`);
       setReplacement(null);
-      reload();
+      reloadRef.current();
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : String(e));
+      setStatusMsg(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
   }
-  const [search, setSearch] = useState("");
-  const visibleIcons = useMemo(
-    () =>
-      data?.registry.items.filter((icon) =>
-        `${icon.name} ${icon.slug} ${icon.category}`
-          .toLowerCase()
-          .includes(search.toLowerCase()),
-      ) ?? [],
-    [data, search],
+
+  const baseBreadcrumb = pageMeta?.breadcrumb ?? [
+    { label: "Content" },
+    { label: ICON_LIBRARY_TITLE },
+  ];
+  const title = pageMeta?.title ?? ICON_LIBRARY_TITLE;
+  const description = pageMeta?.description ?? ICON_LIBRARY_DESCRIPTION;
+
+  const uploadDialog = (
+    <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>New icon</DialogTitle>
+          <DialogDescription>
+            Upload a reusable SVG asset to the shared icon library.
+          </DialogDescription>
+        </DialogHeader>
+        <IconUploadControl
+          api={api}
+          embedded={true}
+          onSaved={() => {
+            reloadRef.current();
+            setUploadOpen(false);
+          }}
+        />
+      </DialogContent>
+    </Dialog>
   );
-  if (loading && !data) return <LoadingPanel label="Loading SVG icons" />;
-  if (error) return <ErrorPanel message={error} onRetry={reload} />;
-  return (
-    <div className="space-y-6">
-      <div>
-        <div className="flex items-center gap-2">
-          <h2 className="font-heading text-xl">Icons</h2>
-          <Badge variant="secondary">System registry</Badge>
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Manage reusable SVG assets, their categories, associations and
-          property availability.
-        </p>
-      </div>
-      <IconUploadControl api={api} onSaved={reload} />
-      <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="font-heading text-lg">Saved icons</h3>
-            <p className="text-xs text-muted-foreground">
-              {visibleIcons.length} of {data?.registry.items.length ?? 0} icons
-            </p>
-          </div>
-        </div>
-        <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_180px_160px]">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              aria-label="Search icons"
-              placeholder="Search icons…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
-          </div>
-          <Select
-            value={category || "all"}
-            onValueChange={(value) => {
-              setCategory(!value || value === "all" ? "" : value);
-              setStatus("");
-            }}
-          >
-            <SelectTrigger aria-label="Filter by category">
-              <SelectValue placeholder="All categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All categories</SelectItem>
-              {(data?.registry.categories ?? []).map((value) => (
-                <SelectItem key={value.id} value={value.code}>
-                  {value.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={statusFilter}
-            onValueChange={(value) => {
-              if (value) {
-                setStatusFilter(value);
-                setStatus("");
-              }
-            }}
-          >
-            <SelectTrigger aria-label="Filter by status">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="inactive">Inactive</SelectItem>
-              <SelectItem value="archived">Archived</SelectItem>
-              <SelectItem value="all">All statuses</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        {visibleIcons.length === 0 ? (
-          <div className="grid min-h-36 place-items-center rounded-lg border border-dashed p-6 text-center">
-            <div>
-              <ImageIcon className="mx-auto mb-2 h-7 w-7 text-muted-foreground" />
-              <p className="text-sm font-medium">No icons found</p>
-              <p className="text-xs text-muted-foreground">
-                Try another search or category filter.
-              </p>
+
+  const replaceDialog = (
+    <Dialog
+      open={Boolean(replacement)}
+      onOpenChange={(open) => {
+        if (!open) setReplacement(null);
+      }}
+    >
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Replace artwork</DialogTitle>
+          <DialogDescription>
+            Confirm the updated SVG for {replacement?.icon.name}.
+          </DialogDescription>
+        </DialogHeader>
+        {replacement ? (
+          <div className="grid grid-cols-2 gap-4 py-2">
+            <div className="flex flex-col items-center gap-2">
+              <div className="grid aspect-square w-full place-items-center rounded-md bg-muted/35 text-foreground">
+                <RegistryIcon
+                  iconId={replacement.icon.id}
+                  svgHash={replacement.icon.svg_hash}
+                  adminPreview={true}
+                  size={56}
+                />
+              </div>
+              <span className="text-xs text-muted-foreground">Current</span>
+            </div>
+            <div className="flex flex-col items-center gap-2">
+              <div className="grid aspect-square w-full place-items-center rounded-md bg-muted/35">
+                <img
+                  className="h-14 w-14 object-contain"
+                  alt="Replacement preview"
+                  src={`data:image/svg+xml,${encodeURIComponent(replacement.svg)}`}
+                />
+              </div>
+              <span className="text-xs text-muted-foreground">New SVG</span>
             </div>
           </div>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {visibleIcons.map((icon) => (
-              <article
-                key={icon.id}
-                className="flex min-w-0 flex-col gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/30"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="grid h-14 w-14 shrink-0 place-items-center rounded-md bg-muted/50">
-                    <img
-                      alt={`${icon.name} icon`}
-                      src={`${previewUrl(icon)}${previewUrl(icon).includes("?") ? "&" : "?"}v=${icon.svg_hash}`}
-                      className="h-9 w-9 object-contain"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <strong className="block truncate text-sm">
-                      {icon.name}
-                    </strong>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {icon.slug}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <Badge variant="outline" className="capitalize">
-                    {icon.category}
-                  </Badge>
-                  <Badge
-                    variant={
-                      (icon.status ?? "active") === "active"
-                        ? "secondary"
-                        : "outline"
+        ) : null}
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => setReplacement(null)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="default"
+            loading={busy}
+            disabled={busy}
+            onClick={() => void replaceArtwork()}
+          >
+            Confirm replacement
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  // ── ItemLayout Detail View (/icons/[iconId]) ───────────────────────────────
+  if (activeItemParam) {
+    const activeIcon =
+      icons.find(
+        (icon) => icon.id === activeItemParam || icon.slug === activeItemParam,
+      ) ?? null;
+
+    const itemTitle =
+      activeIcon?.name ??
+      (loading && !data ? "Loading icon…" : activeItemParam);
+
+    const itemBreadcrumb = [
+      ...baseBreadcrumb.map((seg) =>
+        seg.href === "/icons" ? { ...seg, onClick: returnToDirectory } : seg,
+      ),
+      { label: itemTitle },
+    ];
+
+    return (
+      <>
+        <PageLayout
+          breadcrumb={itemBreadcrumb}
+          title={title}
+          description={description}
+          directoryMode={false}
+        >
+          <ItemLayout
+            title={itemTitle}
+            tooltip="Configure property visibility, replace artwork, or retire this icon."
+            showTabs={false}
+            showDropdown={true}
+            items={icons.map((icon) => ({
+              id: icon.id,
+              title: icon.name,
+              subtitle: formatCategoryName(icon.category, categories),
+              active: (icon.status ?? "active") === "active",
+            }))}
+            selectedItemId={activeIcon?.id ?? null}
+            onSelectItem={openIcon}
+            dropdownLabel="Switch icon"
+            dropdownPlaceholder="Select icon"
+            newItemLabel="New icon"
+            onNewItem={() => setUploadOpen(true)}
+            showActiveToggle={Boolean(activeIcon)}
+            activeLabel="Active"
+            isItemActive={(activeIcon?.status ?? "active") === "active"}
+            onItemActiveChange={() => {
+              if (activeIcon) void changeStatus(activeIcon);
+            }}
+          >
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={returnToDirectory}
+                >
+                  <ArrowLeft className="size-4" aria-hidden="true" />
+                  <span>All icons</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => reload()}
+                  disabled={loading}
+                >
+                  <RefreshCw
+                    className={cn("size-3.5", loading && "animate-spin")}
+                    aria-hidden="true"
+                  />
+                  <span>Refresh</span>
+                </Button>
+              </div>
+
+              {statusMsg ? (
+                <p role="status" className="text-sm text-foreground">
+                  {statusMsg}
+                </p>
+              ) : null}
+              {snapshotFailed ? (
+                <SnapshotRefreshWarning
+                  api={api}
+                  onRecovered={() => setSnapshotFailed(false)}
+                />
+              ) : null}
+
+              {loading && !data ? (
+                <LoadingPanel label="Loading icon details" />
+              ) : error ? (
+                <ErrorPanel message={error} onRetry={reload} />
+              ) : !activeIcon ? (
+                <Card className="flex min-h-48 flex-col items-center justify-center gap-3 p-6 text-center">
+                  <p className="text-sm font-medium text-foreground">
+                    Icon not found
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={returnToDirectory}
+                  >
+                    Back to Icon Library
+                  </Button>
+                </Card>
+              ) : (
+                <IconDetailEditor
+                  key={activeIcon.id}
+                  api={api}
+                  icon={activeIcon}
+                  categories={categories}
+                  locations={locations}
+                  activeLocationId={locationId}
+                  busy={busy}
+                  onReplacePicked={(icon, svg) => {
+                    setStatusMsg("");
+                    setReplacement({ icon, svg });
+                  }}
+                  onVisibilitySaved={(didFailSnapshot) => {
+                    setSnapshotFailed(didFailSnapshot);
+                    setStatusMsg("Icon visibility updated.");
+                    reloadRef.current();
+                  }}
+                  onError={setStatusMsg}
+                />
+              )}
+            </div>
+          </ItemLayout>
+        </PageLayout>
+        {uploadDialog}
+        {replaceDialog}
+      </>
+    );
+  }
+
+  // ── Directory View (/icons) ────────────────────────────────────────────────
+  return (
+    <>
+      <PageLayout
+        breadcrumb={baseBreadcrumb}
+        title={title}
+        description={description}
+        directoryMode={true}
+        showTabs={false}
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search icons..."
+        searchAriaLabel="Search icons"
+        filters={[
+          {
+            id: "icons-category-filter",
+            value: category,
+            onChange: (value) => {
+              setCategory(value || "all");
+              setStatusMsg("");
+            },
+            ariaLabel: "Filter by category",
+            placeholder: "All categories",
+            options: [
+              { value: "all", label: "All categories" },
+              ...categories.map((cat) => ({
+                value: cat.code,
+                label: cat.name,
+              })),
+            ],
+          },
+          {
+            id: "icons-status-filter",
+            value: statusFilter,
+            onChange: (value) => {
+              setStatusFilter(value || "active");
+              setStatusMsg("");
+            },
+            ariaLabel: "Filter by status",
+            placeholder: "Active",
+            options: [
+              { value: "active", label: "Active" },
+              { value: "inactive", label: "Inactive" },
+              { value: "archived", label: "Archived" },
+              { value: "all", label: "All statuses" },
+            ],
+          },
+        ]}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        showPrimaryAction={true}
+        primaryActionLabel="New icon"
+        onPrimaryAction={() => setUploadOpen(true)}
+        toolbarExtras={
+          statusMsg ? (
+            <span role="status" className="text-xs text-muted-foreground">
+              {statusMsg}
+            </span>
+          ) : null
+        }
+        items={visibleIcons}
+        keyExtractor={(icon) => icon.id}
+        gridClassName="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+        emptyState={
+          <div className="space-y-4">
+            {error ? <ErrorPanel message={error} onRetry={reload} /> : null}
+            {snapshotFailed ? (
+              <SnapshotRefreshWarning
+                api={api}
+                onRecovered={() => setSnapshotFailed(false)}
+              />
+            ) : null}
+            <Card className="flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center">
+              <ImageIcon
+                className="size-8 text-muted-foreground/60"
+                aria-hidden="true"
+              />
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">
+                  {loading && !data ? "Loading icons…" : "No icons found"}
+                </p>
+                {!loading || data ? (
+                  <p className="text-xs text-muted-foreground">
+                    Try another search or upload a new SVG icon.
+                  </p>
+                ) : null}
+              </div>
+              {!loading || data ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setUploadOpen(true)}
+                >
+                  New icon
+                </Button>
+              ) : null}
+            </Card>
+          </div>
+        }
+        renderCard={(icon) => {
+          const isActive = (icon.status ?? "active") === "active";
+          const linked = countLinkedRecords(icon);
+          const categoryLabel = formatCategoryName(icon.category, categories);
+
+          return (
+            <article className="group relative flex flex-col overflow-hidden rounded-(--ap-card-radius,var(--radius)) border border-border/60 bg-card transition-colors hover:border-foreground/35">
+              {/* Quick actions menu positioned quietly at top-right */}
+              <div className="absolute right-2 top-2 z-10 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Actions for ${icon.name}`}
+                        className="h-7 w-7 bg-card/90 backdrop-blur-xs hover:bg-muted"
+                      />
                     }
                   >
-                    {icon.status ?? "active"}
-                  </Badge>
-                  <Badge variant="outline">
-                    {icon.is_global
-                      ? "Global"
-                      : `${icon.locationIds?.length ?? 0} locations`}
-                  </Badge>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {Object.values(icon.linked_ids ?? {}).reduce(
-                    (n, list) => n + (list?.length ?? 0),
-                    0,
-                  )}{" "}
-                  linked records
-                </p>
-                <div className="mt-auto flex flex-wrap gap-2 border-t pt-3">
-                  <button
-                    type="button"
-                    className="h-8 rounded-md border px-3 text-xs font-medium hover:bg-muted"
-                    onClick={() => {
-                      setSelected(icon);
-                      setGlobal(icon.is_global === 1);
-                      setAssigned([...(icon.locationIds ?? [])]);
-                      setStatus("");
-                    }}
-                  >
-                    Edit visibility
-                  </button>
-                  <label className="flex h-8 cursor-pointer items-center rounded-md border px-3 text-xs font-medium hover:bg-muted">
-                    Replace SVG
-                    <input
-                      type="file"
-                      accept=".svg,image/svg+xml"
-                      className="sr-only"
-                      disabled={busy}
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = "";
-                        if (file) {
-                          try {
-                            setReplacement({ icon, svg: await file.text() });
-                            setStatus("");
-                          } catch (err) {
-                            setStatus(String(err));
-                          }
-                        }
-                      }}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="h-8 rounded-md border px-3 text-xs font-medium hover:bg-muted"
-                    disabled={busy}
-                    onClick={() => void changeStatus(icon)}
-                  >
-                    {(icon.status ?? "active") === "active"
-                      ? "Retire"
-                      : "Restore"}
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-        {replacement && (
-          <div className="space-y-3 rounded-md border p-3">
-            <h4>Replace {replacement.icon.name} artwork?</h4>
-            <img
-              className="h-20 w-20 object-contain"
-              alt="Replacement preview"
-              src={`data:image/svg+xml,${encodeURIComponent(replacement.svg)}`}
-            />
-            <button
-              type="button"
-              className="oc-input"
-              disabled={busy}
-              onClick={() => void replaceArtwork()}
-            >
-              Confirm replacement
-            </button>
-            <button
-              type="button"
-              className="oc-input"
-              disabled={busy}
-              onClick={() => setReplacement(null)}
-            >
-              Cancel
-            </button>
-          </div>
-        )}
-        {selected && (
-          <div className="space-y-3 rounded-md border p-3">
-            <h4 className="text-sm font-medium">
-              {selected.name} — visibility
-            </h4>
-            <div className="flex items-center justify-between">
-              <Label>Available at every property</Label>
-              <Switch
-                checked={global}
-                onCheckedChange={(checked) => {
-                  setGlobal(checked);
-                  if (checked) setAssigned([]);
-                }}
-              />
-            </div>
-            {!global && (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {(data?.defaults?.locations ?? []).map((loc) => (
-                  <label
-                    key={loc.id}
-                    className="flex items-center gap-2 text-sm"
-                  >
-                    <Checkbox
-                      checked={assigned.includes(loc.id)}
-                      onCheckedChange={(checked) =>
-                        setAssigned((v) =>
-                          checked
-                            ? [...v, loc.id]
-                            : v.filter((x) => x !== loc.id),
-                        )
-                      }
-                    />
-                    {loc.name}
-                  </label>
-                ))}
+                    <MoreHorizontal className="size-4" aria-hidden="true" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem onClick={() => openIcon(icon.id)}>
+                        Edit visibility
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        disabled={busy}
+                        onClick={() => {
+                          const input = document.getElementById(
+                            `replace-svg-${icon.id}`,
+                          ) as HTMLInputElement | null;
+                          input?.click();
+                        }}
+                      >
+                        Replace SVG
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        disabled={busy}
+                        onClick={() => void changeStatus(icon)}
+                      >
+                        {isActive ? "Retire" : "Restore"}
+                      </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <input
+                  id={`replace-svg-${icon.id}`}
+                  type="file"
+                  accept=".svg,image/svg+xml"
+                  className="sr-only"
+                  disabled={busy}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    if (file.size > 100_000) {
+                      setStatusMsg("SVG files must be 100 KB or smaller.");
+                      return;
+                    }
+                    try {
+                      setReplacement({ icon, svg: await file.text() });
+                      setStatusMsg("");
+                    } catch (err) {
+                      setStatusMsg(
+                        err instanceof Error ? err.message : String(err),
+                      );
+                    }
+                  }}
+                />
               </div>
-            )}
-            <div className="flex gap-3">
+
               <button
                 type="button"
-                className="oc-input"
-                disabled={busy || (!global && !assigned.length)}
-                onClick={() => {
-                  setBusy(true);
-                  setStatus("");
-                  setSnapshotFailed(false);
-                  void api
-                    .patch<SnapshotResult>(
-                      `/api/admin/icons/${selected.id}/scope`,
-                      { isGlobal: global, locationIds: global ? [] : assigned },
-                    )
-                    .then((result) => {
-                      setSnapshotFailed(result.snapshotRefreshed === false);
-                      setStatus("Icon visibility updated.");
-                      setSelected(null);
-                      reloadRef.current();
-                    })
-                    .catch((e) => setStatus(String(e)))
-                    .finally(() => setBusy(false));
-                }}
+                onClick={() => openIcon(icon.id)}
+                className="flex flex-1 cursor-pointer flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
-                Save visibility
+                {/* Focal icon stage */}
+                <div className="grid aspect-square w-full place-items-center bg-muted/30 p-6 text-foreground transition-colors group-hover:bg-muted/45">
+                  <RegistryIcon
+                    iconId={icon.id}
+                    svgHash={icon.svg_hash}
+                    locationId={locationId}
+                    adminPreview={true}
+                    label={`${icon.name} icon`}
+                    size={56}
+                    className={cn(
+                      "transition-transform duration-150 group-hover:scale-105",
+                      !isActive && "opacity-45",
+                    )}
+                  />
+                </div>
+
+                {/* Clean unboxed label + metadata */}
+                <div className="space-y-1 border-t border-border/30 px-3.5 py-3">
+                  <h3 className="truncate font-(family-name:--ap-font-subheading) text-sm font-medium text-foreground">
+                    {icon.name}
+                  </h3>
+                  <p className="truncate font-(family-name:--ap-font-label) text-xs text-muted-foreground">
+                    {categoryLabel}
+                    <span className="mx-1.5" aria-hidden="true">
+                      ·
+                    </span>
+                    {formatScopeLabel(icon)}
+                    {!isActive ? (
+                      <>
+                        <span className="mx-1.5" aria-hidden="true">
+                          ·
+                        </span>
+                        {icon.status}
+                      </>
+                    ) : null}
+                    {linked > 0 ? (
+                      <>
+                        <span className="mx-1.5" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="tabular-nums">{linked} linked</span>
+                      </>
+                    ) : null}
+                  </p>
+                </div>
               </button>
+            </article>
+          );
+        }}
+        renderListItem={(icon) => {
+          const isActive = (icon.status ?? "active") === "active";
+          const linked = countLinkedRecords(icon);
+          const categoryLabel = formatCategoryName(icon.category, categories);
+
+          return (
+            <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-foreground/3">
               <button
                 type="button"
-                className="oc-input"
-                onClick={() => setSelected(null)}
+                onClick={() => openIcon(icon.id)}
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:underline"
               >
-                Cancel
+                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-muted/35 text-foreground">
+                  <RegistryIcon
+                    iconId={icon.id}
+                    svgHash={icon.svg_hash}
+                    locationId={locationId}
+                    adminPreview={true}
+                    size={26}
+                    className={cn(!isActive && "opacity-45")}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {icon.name}
+                  </p>
+                  <p className="truncate font-mono text-[11px] text-muted-foreground">
+                    {icon.slug}
+                  </p>
+                </div>
               </button>
+
+              <div className="flex shrink-0 items-center gap-4">
+                <span className="hidden font-(family-name:--ap-font-label) text-xs text-muted-foreground sm:inline">
+                  {categoryLabel}
+                  <span className="mx-1.5" aria-hidden="true">
+                    ·
+                  </span>
+                  {formatScopeLabel(icon)}
+                  <span className="mx-1.5" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="tabular-nums">{linked} linked</span>
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openIcon(icon.id)}
+                >
+                  Open
+                </Button>
+              </div>
             </div>
-          </div>
-        )}
-        {status && (
-          <p role="status" className="text-sm">
-            {status}
-          </p>
-        )}
-        {snapshotFailed && (
+          );
+        }}
+      />
+
+      {snapshotFailed ? (
+        <div className="mt-4">
           <SnapshotRefreshWarning
             api={api}
             onRecovered={() => setSnapshotFailed(false)}
           />
-        )}
-      </section>
-    </div>
+        </div>
+      ) : null}
+
+      {uploadDialog}
+      {replaceDialog}
+    </>
   );
 }
 
@@ -970,45 +1585,46 @@ export function FeatureAssetsPanel({
   if (error) return <ErrorPanel message={error} />;
   return (
     <section className="space-y-4">
-      <div className="rounded-md border border-border p-3 space-y-3">
-        <h4 className="font-heading text-base">Feature availability</h4>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
+      <div className="space-y-3 rounded-md border border-border/60 p-4">
+        <h4 className="font-(family-name:--ap-font-subheading) text-base font-medium">
+          Feature availability
+        </h4>
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <Checkbox
             checked={global}
-            onChange={(e) => {
-              setGlobal(e.target.checked);
-              if (e.target.checked) setLocations([]);
+            onCheckedChange={(checked) => {
+              setGlobal(Boolean(checked));
+              if (checked) setLocations([]);
             }}
           />
-          Global — all locations
+          <span>Global — all locations</span>
         </label>
-        {!global && (
+        {!global ? (
           <div className="flex flex-wrap gap-3">
             {(data?.locations ?? []).map((location) => (
               <label
                 key={location.id}
-                className="flex items-center gap-2 text-sm"
+                className="flex cursor-pointer items-center gap-2 text-sm"
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={locations.includes(location.id)}
-                  onChange={(e) =>
+                  onCheckedChange={(checked) =>
                     setLocations((previous) =>
-                      e.target.checked
+                      checked
                         ? [...previous, location.id]
                         : previous.filter((id) => id !== location.id),
                     )
                   }
                 />
-                {location.name}
+                <span>{location.name}</span>
               </label>
             ))}
           </div>
-        )}
-        <button
+        ) : null}
+        <Button
           type="button"
-          className="oc-input"
+          variant="outline"
+          size="sm"
           disabled={busy || (!global && !locations.length)}
           onClick={() => {
             setBusy(true);
@@ -1030,18 +1646,18 @@ export function FeatureAssetsPanel({
           }}
         >
           Save availability
-        </button>
-        {message && (
+        </Button>
+        {message ? (
           <p role="status" className="text-sm">
             {message}
           </p>
-        )}
-        {snapshotFailed && (
+        ) : null}
+        {snapshotFailed ? (
           <SnapshotRefreshWarning
             api={api}
             onRecovered={() => setSnapshotFailed(false)}
           />
-        )}
+        ) : null}
       </div>
       <IconUploadControl
         key={feature.id}

@@ -10,6 +10,8 @@
  *   changes.
  */
 
+import { validateAppCopyText } from "../types/app-copy.ts";
+
 export type D1Param = string | number | null;
 export type D1Row = Record<string, unknown>;
 
@@ -521,7 +523,218 @@ export async function handleD1WriteRequest(
     }
   }
 
-  // ── 2. Wordsmith & Policy Timeline Copy (app_copy) ────────────────────────
+  // ── 2. Canonical Wordsmith Overrides (sys_app_copy -> app_copy / app_copy_locations) ──
+  const appCopyMatch = pathname.match(/^\/api\/admin\/app-copy\/([^/]+)$/);
+  if (appCopyMatch && method === "PUT") {
+    const copyKey = decodeURIComponent(appCopyMatch[1]);
+    const defRows = await db.select(
+      "SELECT c.copy_key, c.group_id, g.name AS group_name, c.portal_name, c.value_type, c.default_text, c.max_characters, c.is_global FROM sys_app_copy c LEFT JOIN sys_app_copy_groups g ON g.id = c.group_id WHERE c.copy_key = ? LIMIT 1",
+      [copyKey],
+    );
+    if (!defRows) return null;
+    if (!defRows.length) return db.json({ error: "not_found" }, 404);
+
+    const def = defRows[0];
+    const groupName = str(def.group_name) || str(def.group_id);
+    const valueType = str(def.value_type) === "icon" ? "icon" : "text";
+    const isGlobal =
+      def.is_global === 1 || def.is_global === true || def.is_global === "1";
+    const maxCharacters = optNum(def.max_characters);
+    const defaultText =
+      typeof def.default_text === "string" ? def.default_text : "";
+    const portalName = str(def.portal_name) || copyKey;
+
+    const body = await readJsonBody(request);
+    const scope = body?.scope === "property" ? "property" : "tenant";
+    const inherit = body?.inherit === true;
+    const rawLocationId = optStr(body?.locationId);
+
+    const existingParent = await db.select(
+      "SELECT id FROM app_copy WHERE tenant_id = ? AND copy_key = ? LIMIT 1",
+      [db.tenantId, copyKey],
+    );
+    if (!existingParent) return null;
+    let parentId = existingParent.length ? str(existingParent[0].id) : "";
+
+    if (scope === "property") {
+      if (isGlobal) {
+        return db.json({ error: "global_definition_no_property_override" }, 403);
+      }
+      if (!rawLocationId) {
+        return db.json({ error: "location_id_required" }, 400);
+      }
+      const locCheck = await db.select(
+        "SELECT id FROM locations WHERE tenant_id = ? AND id = ? LIMIT 1",
+        [db.tenantId, rawLocationId],
+      );
+      if (!locCheck?.length) {
+        return db.json({ error: "location_not_found" }, 403);
+      }
+
+      if (inherit) {
+        if (parentId) {
+          const delRes = await db.execute(
+            "DELETE FROM app_copy_locations WHERE tenant_id = ? AND copy_id = ? AND location_id = ?",
+            [db.tenantId, parentId, rawLocationId],
+          );
+          if (!delRes.ok) return fail(db, delRes);
+        }
+        await recordAudit(
+          db,
+          "app_copy.property_reset",
+          "app_copy_locations",
+          copyKey,
+          portalName,
+          { locationId: rawLocationId },
+        );
+        return db.json({
+          ok: true,
+          copyKey,
+          scope,
+          locationId: rawLocationId,
+        });
+      }
+
+      let nextText: string | null = null;
+      let nextIconId: string | null = null;
+      if (valueType === "icon") {
+        nextIconId = optStr(body?.iconId);
+        if (!nextIconId) return db.json({ error: "icon_id_required" }, 400);
+        const iconCheck = await db.select(
+          "SELECT id FROM icons WHERE tenant_id = ? AND id = ? LIMIT 1",
+          [db.tenantId, nextIconId],
+        );
+        if (!iconCheck?.length) {
+          return db.json({ error: "icon_not_found" }, 400);
+        }
+      } else {
+        if (typeof body?.text !== "string") {
+          return db.json({ error: "text_required" }, 400);
+        }
+        nextText = body.text;
+        const problem = validateAppCopyText(groupName, nextText, maxCharacters);
+        if (problem) return db.json({ error: problem }, 400);
+      }
+
+      if (!parentId) {
+        parentId = newId("cpy");
+        const insParent = await db.execute(
+          "INSERT INTO app_copy (id, tenant_id, copy_key, group_name, portal_name, description, default_text, custom_text, icon_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NULL, ?, NULL, NULL, datetime('now'), datetime('now'))",
+          [parentId, db.tenantId, copyKey, groupName, portalName, defaultText],
+        );
+        if (!insParent.ok) return fail(db, insParent);
+      }
+
+      const existingProp = await db.select(
+        "SELECT id FROM app_copy_locations WHERE tenant_id = ? AND copy_id = ? AND location_id = ? LIMIT 1",
+        [db.tenantId, parentId, rawLocationId],
+      );
+      if (existingProp?.length) {
+        const updRes = await db.execute(
+          valueType === "icon"
+            ? "UPDATE app_copy_locations SET icon_id = ?, updated_at = datetime('now') WHERE tenant_id = ? AND copy_id = ? AND location_id = ?"
+            : "UPDATE app_copy_locations SET custom_text = ?, updated_at = datetime('now') WHERE tenant_id = ? AND copy_id = ? AND location_id = ?",
+          [
+            valueType === "icon" ? nextIconId : nextText,
+            db.tenantId,
+            parentId,
+            rawLocationId,
+          ],
+        );
+        if (!updRes.ok) return fail(db, updRes);
+      } else {
+        const insRes = await db.execute(
+          "INSERT INTO app_copy_locations (id, tenant_id, copy_id, location_id, custom_text, icon_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))",
+          [
+            newId("cpyl"),
+            db.tenantId,
+            parentId,
+            rawLocationId,
+            nextText,
+            nextIconId,
+          ],
+        );
+        if (!insRes.ok) return fail(db, insRes);
+      }
+
+      await recordAudit(
+        db,
+        "app_copy.property_updated",
+        "app_copy_locations",
+        copyKey,
+        portalName,
+        { locationId: rawLocationId },
+      );
+      return db.json({ ok: true, copyKey, scope, locationId: rawLocationId });
+    }
+
+    // Tenant scope
+    if (inherit) {
+      if (parentId) {
+        const updRes = await db.execute(
+          valueType === "icon"
+            ? "UPDATE app_copy SET icon_id = NULL, updated_at = datetime('now') WHERE id = ? AND tenant_id = ?"
+            : "UPDATE app_copy SET custom_text = NULL, updated_at = datetime('now') WHERE id = ? AND tenant_id = ?",
+          [parentId, db.tenantId],
+        );
+        if (!updRes.ok) return fail(db, updRes);
+      }
+      await recordAudit(db, "app_copy.tenant_reset", "app_copy", copyKey, portalName);
+      return db.json({ ok: true, copyKey, scope, locationId: null });
+    }
+
+    let nextText: string | null = null;
+    let nextIconId: string | null = null;
+    if (valueType === "icon") {
+      nextIconId = optStr(body?.iconId);
+      if (!nextIconId) return db.json({ error: "icon_id_required" }, 400);
+      const iconCheck = await db.select(
+        "SELECT id FROM icons WHERE tenant_id = ? AND id = ? LIMIT 1",
+        [db.tenantId, nextIconId],
+      );
+      if (!iconCheck?.length) {
+        return db.json({ error: "icon_not_found" }, 400);
+      }
+    } else {
+      if (typeof body?.text !== "string") {
+        return db.json({ error: "text_required" }, 400);
+      }
+      nextText = body.text;
+      const problem = validateAppCopyText(groupName, nextText, maxCharacters);
+      if (problem) return db.json({ error: problem }, 400);
+    }
+
+    if (parentId) {
+      const updRes = await db.execute(
+        valueType === "icon"
+          ? "UPDATE app_copy SET icon_id = ?, updated_at = datetime('now') WHERE id = ? AND tenant_id = ?"
+          : "UPDATE app_copy SET custom_text = ?, updated_at = datetime('now') WHERE id = ? AND tenant_id = ?",
+        [valueType === "icon" ? nextIconId : nextText, parentId, db.tenantId],
+      );
+      if (!updRes.ok) return fail(db, updRes);
+    } else {
+      parentId = newId("cpy");
+      const insRes = await db.execute(
+        "INSERT INTO app_copy (id, tenant_id, copy_key, group_name, portal_name, description, default_text, custom_text, icon_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, datetime('now'), datetime('now'))",
+        [
+          parentId,
+          db.tenantId,
+          copyKey,
+          groupName,
+          portalName,
+          defaultText,
+          nextText,
+          nextIconId,
+        ],
+      );
+      if (!insRes.ok) return fail(db, insRes);
+    }
+
+    await recordAudit(db, "app_copy.tenant_updated", "app_copy", copyKey, portalName);
+    return db.json({ ok: true, copyKey, scope, locationId: null });
+  }
+
+  // ── 2b. Wordsmith & Policy Timeline Copy (legacy app_copy) ───────────────
   if (pathname === "/api/admin/wordsmith" && method === "PATCH") {
     const body = await readJsonBody(request);
     const entries = Array.isArray(body?.entries) ? body.entries : [];

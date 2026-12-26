@@ -1,13 +1,14 @@
 "use client";
 
-import type { AdminApi } from "@lib/api.ts";
+import { SmartImage } from "@components/globals/SmartImage";
+import { ItemLayout } from "@components/layouts/ItemLayout";
 import {
-  EmptyPanel,
-  ErrorPanel,
-  LoadingPanel,
-} from "@components/ui/panel-states.tsx";
-import { useAdminResource } from "@lib/use-admin-resource.ts";
+  PageLayout,
+  type PageLayoutViewMode,
+} from "@components/layouts/PageLayout";
+import type { SectionPageMeta } from "@components/layouts/section-layout-types";
 import { Button } from "@components/ui/button";
+import { Card } from "@components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -15,9 +16,18 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@components/ui/dialog.tsx";
-import { Input } from "@components/ui/input.tsx";
-import { NativeSelect } from "@components/ui/native-select.tsx";
+} from "@components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@components/ui/dropdown-menu";
+import { Input } from "@components/ui/input";
+import { Label } from "@components/ui/label";
+import { ErrorPanel, LoadingPanel } from "@components/ui/panel-states";
 import {
   Select,
   SelectContent,
@@ -25,49 +35,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@components/ui/select";
-import { TableDefinitionHeader } from "@components/globals/schema-help.tsx";
+import type { AdminApi } from "@lib/api";
+import { useAdminLocation } from "@lib/property-context";
+import { useAdminResource } from "@lib/use-admin-resource";
+import { cn } from "@lib/utils";
 import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@components/ui/tabs.tsx";
-import {
-  History,
+  ArrowLeft,
+  ExternalLink,
+  FileText,
+  Film,
   Image as ImageIcon,
-  Layers,
-  MapPin,
-  Plus,
+  MoreHorizontal,
   RefreshCw,
-  Search,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useAdminLocation } from "@lib/property-context.tsx";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-function getErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "message" in error &&
-    typeof error.message === "string" &&
-    error.message.length > 0
-  ) {
-    return error.message;
-  }
-  return fallback;
-}
-
-function isHttpSourceUrl(value: string): boolean {
-  try {
-    const protocol = new URL(value).protocol;
-    return protocol === "https:" || protocol === "http:";
-  } catch {
-    return false;
-  }
-}
+type MediaKind = "image" | "video" | "document";
 
 interface MediaAssetSummary {
   id: string;
@@ -87,7 +71,7 @@ interface MediaAssetSummary {
   currentVersionId: string | null;
   version: number;
   locationId: string | null;
-  kind: "image" | "video" | "document";
+  kind: MediaKind;
   cloudinaryPublicId: string | null;
   cloudinaryVersion: string | null;
   sha256: string | null;
@@ -147,11 +131,226 @@ interface MediaAssetDetailResponse {
   }>;
 }
 
-export function MediaLibraryPanel({ api }: { api: AdminApi }) {
-  const { currentProperty, currentPropertyId } = useAdminLocation();
+const MEDIA_LIBRARY_TITLE = "Media Library";
+const MEDIA_LIBRARY_DESCRIPTION =
+  "Versioned photos, videos, and documents shared across properties and editorial pages.";
+
+const KIND_LABELS: Record<MediaKind, string> = {
+  image: "Image",
+  video: "Video",
+  document: "Document",
+};
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string" &&
+    error.message.length > 0
+  ) {
+    return error.message;
+  }
+  return fallback;
+}
+
+function isHttpSourceUrl(value: string): boolean {
+  try {
+    const protocol = new URL(value).protocol;
+    return protocol === "https:" || protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function safeDecode(value: string): string {
+  let current = value;
+  // Webflow asset filenames can be double-URL-encoded (e.g. %2520).
+  for (let i = 0; i < 2; i++) {
+    try {
+      const next = decodeURIComponent(current);
+      if (next === current) break;
+      current = next;
+    } catch {
+      break;
+    }
+  }
+  return current;
+}
+
+function formatMediaDisplayName(asset: MediaAssetSummary): string {
+  const raw = asset.filename || asset.originalFilename;
+  if (raw) {
+    const decoded = safeDecode(raw);
+    const cleaned = decoded
+      .replace(/^(?:[0-9a-f]{24}_)+/i, "")
+      .replace(/\.(?:jpe?g|png|webp|avif|gif|svg|mp4|webm|mov|pdf)$/i, "")
+      .replace(/[_]+/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+    if (cleaned) return cleaned;
+  }
+  if (asset.altText?.trim()) return asset.altText.trim();
+  return asset.id;
+}
+
+function formatByteSize(bytes: number | null): string | null {
+  if (bytes === null || !Number.isFinite(bytes) || bytes <= 0) return null;
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatShortDate(value: string | null | undefined): string {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function formatPlacementsLabel(count: number): string {
+  return `${count} ${count === 1 ? "placement" : "placements"}`;
+}
+
+function MediaPreview({
+  asset,
+  className,
+  iconSize = "md",
+  fit = "cover",
+}: {
+  asset: Pick<
+    MediaAssetSummary,
+    "kind" | "sourceUrl" | "altText" | "filename" | "id" | "status" | "mimeType" | "width"
+  >;
+  className?: string;
+  iconSize?: "sm" | "md" | "lg";
+  fit?: "cover" | "contain";
+}) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const url =
+    asset.sourceUrl && isHttpSourceUrl(asset.sourceUrl) ? asset.sourceUrl : null;
+  const isBroken = !url || failedUrl === url;
+  const iconClass =
+    iconSize === "sm" ? "size-4" : iconSize === "lg" ? "size-10" : "size-7";
+  const label = asset.altText ?? asset.filename ?? asset.id;
+
+  if (asset.kind === "image" && !isBroken && url) {
+    return (
+      <SmartImage
+        src={url}
+        alt={label}
+        kind={asset.kind}
+        mimeType={asset.mimeType}
+        originalWidth={asset.width}
+        sizes={
+          iconSize === "lg"
+            ? "(max-width: 1024px) 100vw, 480px"
+            : iconSize === "sm"
+              ? "64px"
+              : "(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"
+        }
+        referrerPolicy="no-referrer"
+        loading="lazy"
+        onError={() => setFailedUrl(url)}
+        className={cn(
+          "h-full w-full",
+          fit === "contain" ? "object-contain" : "object-cover",
+          asset.status === "retired" && "opacity-55 grayscale-[0.35]",
+          className,
+        )}
+      />
+    );
+  }
+
+  if (asset.kind === "video" && !isBroken && url) {
+    return (
+      <video
+        src={url}
+        muted
+        preload="metadata"
+        onError={() => setFailedUrl(url)}
+        className={cn(
+          "h-full w-full",
+          fit === "contain" ? "object-contain" : "object-cover",
+          asset.status === "retired" && "opacity-55",
+          className,
+        )}
+      />
+    );
+  }
+
+  const FallbackIcon =
+    asset.kind === "video"
+      ? Film
+      : asset.kind === "document"
+        ? FileText
+        : ImageIcon;
+
+  return (
+    <div
+      className={cn(
+        "flex h-full w-full flex-col items-center justify-center gap-1.5 text-muted-foreground/65",
+        className,
+      )}
+    >
+      <FallbackIcon className={iconClass} aria-hidden="true" />
+      {iconSize !== "sm" ? (
+        <span className="text-xs">{KIND_LABELS[asset.kind]}</span>
+      ) : null}
+    </div>
+  );
+}
+
+function DetailRow({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: React.ReactNode;
+  mono?: boolean;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[minmax(120px,150px)_minmax(0,1fr)] sm:gap-4">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd
+        className={cn(
+          "min-w-0 break-words text-sm text-foreground",
+          mono && "font-mono text-xs",
+        )}
+      >
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+export function MediaLibraryPanel({
+  api,
+  pageMeta,
+  initialItemId,
+}: {
+  api: AdminApi;
+  pageMeta?: SectionPageMeta;
+  initialItemId?: string | null;
+}) {
+  const router = useRouter();
+  const { currentProperty, currentPropertyId, properties } = useAdminLocation();
+
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(
+    initialItemId ?? null,
+  );
+  const [activeTab, setActiveTab] = useState("overview");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedKind, setSelectedKind] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("active");
+  const [viewMode, setViewMode] = useState<PageLayoutViewMode>("cards");
+
   const [additionalItems, setAdditionalItems] = useState<MediaAssetSummary[]>(
     [],
   );
@@ -161,11 +360,73 @@ export function MediaLibraryPanel({ api }: { api: AdminApi }) {
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const catalogRequestId = useRef(0);
 
+  const [statusMsg, setStatusMsg] = useState("");
+
+  // Detail state keyed by assetId for ItemLayout route
+  const [detailState, setDetailState] = useState<{
+    id: string;
+    data: MediaAssetDetailResponse | null;
+    error: string | null;
+  } | null>(null);
+  const detailRequestId = useRef(0);
+
+  // Replace version dialog state
+  const [replaceTarget, setReplaceTarget] = useState<MediaAssetSummary | null>(
+    null,
+  );
+  const [replaceUrl, setReplaceUrl] = useState("");
+  const [replaceSha256, setReplaceSha256] = useState("");
+  const [replaceWidth, setReplaceWidth] = useState<number | "">("");
+  const [replaceHeight, setReplaceHeight] = useState<number | "">("");
+  const [replaceNote, setReplaceNote] = useState("");
+  const [replacing, setReplacing] = useState(false);
+  const [replaceError, setReplaceError] = useState<string | null>(null);
+
+  // Create asset dialog state
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createFilename, setCreateFilename] = useState("");
+  const [createUrl, setCreateUrl] = useState("");
+  const [createAltText, setCreateAltText] = useState("");
+  const [createCaption, setCreateCaption] = useState("");
+  const [createSha256, setCreateSha256] = useState("");
+  const [createWidth, setCreateWidth] = useState<number | "">("");
+  const [createHeight, setCreateHeight] = useState<number | "">("");
+  const [createKind, setCreateKind] = useState<MediaKind>("image");
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+
+  // Retire confirmation dialog state (avoids window.confirm inside iframe)
+  const [retireTarget, setRetireTarget] = useState<MediaAssetSummary | null>(
+    null,
+  );
+  const [retiring, setRetiring] = useState(false);
+  const [retireError, setRetireError] = useState<string | null>(null);
+
+  const activeItemParam = pageMeta
+    ? (initialItemId ?? null)
+    : selectedAssetId;
+
+  const propertyNames = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const prop of properties) {
+      if (prop.id) map.set(prop.id, prop.shortName || prop.name);
+    }
+    return map;
+  }, [properties]);
+
+  const resolvePropertyName = useCallback(
+    (locId: string | null) => {
+      if (!locId) return "Portfolio";
+      return propertyNames.get(locId) ?? locId;
+    },
+    [propertyNames],
+  );
+
   const buildMediaParams = useCallback((): Record<
     string,
     string | number | undefined
   > => {
-    const params: Record<string, string | number | undefined> = { limit: 50 };
+    const params: Record<string, string | number | undefined> = { limit: 60 };
     if (
       !currentProperty?.isPortfolio &&
       currentPropertyId &&
@@ -204,7 +465,82 @@ export function MediaLibraryPanel({ api }: { api: AdminApi }) {
   }, [api, buildMediaParams]);
 
   const { data, loading, error, reload } = useAdminResource(loadMedia);
-  const items = [...(data ?? []), ...additionalItems];
+  const items = useMemo(
+    () => [...(data ?? []), ...additionalItems],
+    [data, additionalItems],
+  );
+
+  const detailData =
+    activeItemParam && detailState?.id === activeItemParam
+      ? detailState.data
+      : null;
+  const detailError =
+    activeItemParam && detailState?.id === activeItemParam
+      ? detailState.error
+      : null;
+  const detailLoading = Boolean(
+    activeItemParam && detailState?.id !== activeItemParam,
+  );
+
+  const fetchAssetDetail = useCallback(
+    async (assetId: string) => {
+      const requestId = ++detailRequestId.current;
+      try {
+        const res =
+          await api.getAdminMediaItem<MediaAssetDetailResponse>(assetId);
+        if (detailRequestId.current !== requestId) return;
+        if (res?.item) {
+          setDetailState({ id: assetId, data: res, error: null });
+        } else {
+          setDetailState({
+            id: assetId,
+            data: null,
+            error: "Asset details could not be loaded.",
+          });
+        }
+      } catch (err) {
+        if (detailRequestId.current !== requestId) return;
+        setDetailState({
+          id: assetId,
+          data: null,
+          error: getErrorMessage(err, "Failed to load asset details"),
+        });
+      }
+    },
+    [api],
+  );
+
+  useEffect(() => {
+    if (!activeItemParam) return;
+    let cancelled = false;
+    const requestId = ++detailRequestId.current;
+    api
+      .getAdminMediaItem<MediaAssetDetailResponse>(activeItemParam)
+      .then((res) => {
+        if (cancelled || detailRequestId.current !== requestId) return;
+        if (res?.item) {
+          setDetailState({ id: activeItemParam, data: res, error: null });
+        } else {
+          setDetailState({
+            id: activeItemParam,
+            data: null,
+            error: "Asset details could not be loaded.",
+          });
+        }
+      })
+      .catch((err) => {
+        if (cancelled || detailRequestId.current !== requestId) return;
+        setDetailState({
+          id: activeItemParam,
+          data: null,
+          error: getErrorMessage(err, "Failed to load asset details"),
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [api, activeItemParam]);
 
   const loadMore = async () => {
     if (!nextCursor || loadingMore) return;
@@ -231,7 +567,7 @@ export function MediaLibraryPanel({ api }: { api: AdminApi }) {
     } catch (cause: unknown) {
       if (requestId === catalogRequestId.current) {
         setLoadMoreError(
-          cause instanceof Error ? cause.message : String(cause),
+          getErrorMessage(cause, "Failed to load more media assets"),
         );
       }
     } finally {
@@ -239,100 +575,23 @@ export function MediaLibraryPanel({ api }: { api: AdminApi }) {
     }
   };
 
-  // Inspector dialog state
-  const [inspectingId, setInspectingId] = useState<string | null>(null);
-  const [inspectData, setInspectData] =
-    useState<MediaAssetDetailResponse | null>(null);
-  const [inspectLoading, setInspectLoading] = useState(false);
-  const [inspectError, setInspectError] = useState<string | null>(null);
-  const inspectRequestId = useRef(0);
-  const inspectingIdRef = useRef<string | null>(null);
-  const updateInspectingId = (assetId: string | null) => {
-    inspectingIdRef.current = assetId;
-    setInspectingId(assetId);
-    if (!assetId) {
-      setInspectData(null);
-      setInspectError(null);
-      setInspectLoading(false);
-    } else {
-      setInspectLoading(true);
-      setInspectError(null);
-    }
-  };
-
-  // Version replacement dialog state
-  const [replaceTarget, setReplaceTarget] = useState<MediaAssetSummary | null>(
-    null,
-  );
-  const [replaceUrl, setReplaceUrl] = useState("");
-  const [replaceSha256, setReplaceSha256] = useState("");
-  const [replaceWidth, setReplaceWidth] = useState<number | "">("");
-  const [replaceHeight, setReplaceHeight] = useState<number | "">("");
-  const [replaceNote, setReplaceNote] = useState("");
-  const [replacing, setReplacing] = useState(false);
-  const [replaceError, setReplaceError] = useState<string | null>(null);
-
-  // Create asset dialog state
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createFilename, setCreateFilename] = useState("");
-  const [createUrl, setCreateUrl] = useState("");
-  const [createAltText, setCreateAltText] = useState("");
-  const [createCaption, setCreateCaption] = useState("");
-  const [createSha256, setCreateSha256] = useState("");
-  const [createWidth, setCreateWidth] = useState<number | "">("");
-  const [createHeight, setCreateHeight] = useState<number | "">("");
-  const [createKind, setCreateKind] = useState<"image" | "video" | "document">(
-    "image",
-  );
-  const [creating, setCreating] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
-
-  // Load details when inspectingId changes
-  useEffect(() => {
-    const requestId = ++inspectRequestId.current;
-    if (!inspectingId) {
+  const openAsset = (assetId: string) => {
+    setStatusMsg("");
+    setActiveTab("overview");
+    if (pageMeta) {
+      router.push(`/media/${encodeURIComponent(assetId)}`);
       return;
     }
-    let cancelled = false;
+    setSelectedAssetId(assetId);
+  };
 
-    api
-      .getAdminMediaItem<MediaAssetDetailResponse>(inspectingId)
-      .then((res) => {
-        if (!cancelled && inspectRequestId.current === requestId) {
-          if (res?.item) {
-            setInspectData(res);
-          } else {
-            setInspectData(null);
-            setInspectError("Asset details could not be loaded.");
-          }
-        }
-      })
-      .catch((err) => {
-        if (!cancelled && inspectRequestId.current === requestId) {
-          setInspectError(err?.message || "Failed to load asset details");
-        }
-      })
-      .finally(() => {
-        if (!cancelled && inspectRequestId.current === requestId)
-          setInspectLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [api, inspectingId]);
-
-  const refreshInspectedAsset = async (assetId: string) => {
-    if (inspectingIdRef.current !== assetId) return;
-    const requestId = ++inspectRequestId.current;
-    const updated =
-      await api.getAdminMediaItem<MediaAssetDetailResponse>(assetId);
-    if (
-      inspectRequestId.current === requestId &&
-      inspectingIdRef.current === assetId
-    ) {
-      setInspectData(updated);
+  const returnToDirectory = () => {
+    setStatusMsg("");
+    if (pageMeta) {
+      router.push("/media");
+      return;
     }
+    setSelectedAssetId(null);
   };
 
   const handleReplaceVersion = async () => {
@@ -349,24 +608,18 @@ export function MediaLibraryPanel({ api }: { api: AdminApi }) {
         },
         note: replaceNote.trim() || `Replaced version for ${replaceTarget.id}`,
       });
+      const updatedName = formatMediaDisplayName(replaceTarget);
+      const updatedId = replaceTarget.id;
       setReplaceTarget(null);
       setReplaceUrl("");
       setReplaceSha256("");
       setReplaceWidth("");
       setReplaceHeight("");
       setReplaceNote("");
+      setStatusMsg(`Registered new version for ${updatedName}.`);
       reload();
-      if (inspectingId === replaceTarget.id) {
-        try {
-          await refreshInspectedAsset(replaceTarget.id);
-        } catch (refreshError: unknown) {
-          setInspectError(
-            getErrorMessage(
-              refreshError,
-              "Asset updated, but its details could not be refreshed",
-            ),
-          );
-        }
+      if (activeItemParam === updatedId) {
+        await fetchAssetDetail(updatedId);
       }
     } catch (err: unknown) {
       setReplaceError(
@@ -381,9 +634,15 @@ export function MediaLibraryPanel({ api }: { api: AdminApi }) {
     setCreating(true);
     setCreateError(null);
     try {
-      await api.createAdminMedia({
+      const result = await api.createAdminMedia<{
+        mediaAssetId?: string;
+        id?: string;
+      }>({
         locationId:
-          currentPropertyId && currentPropertyId !== "all"
+          !currentProperty?.isPortfolio &&
+          currentPropertyId &&
+          currentPropertyId !== "all" &&
+          currentPropertyId !== "portfolio"
             ? currentPropertyId
             : null,
         kind: createKind,
@@ -407,7 +666,12 @@ export function MediaLibraryPanel({ api }: { api: AdminApi }) {
       setCreateSha256("");
       setCreateWidth("");
       setCreateHeight("");
+      setStatusMsg("Media asset added.");
       reload();
+      const newId = result?.mediaAssetId ?? result?.id;
+      if (newId && activeItemParam) {
+        openAsset(newId);
+      }
     } catch (err: unknown) {
       setCreateError(getErrorMessage(err, "Failed to create media asset"));
     } finally {
@@ -415,743 +679,1078 @@ export function MediaLibraryPanel({ api }: { api: AdminApi }) {
     }
   };
 
-  const handleRetire = async (assetId: string) => {
-    if (
-      !confirm(
-        `Are you sure you want to retire asset ${assetId}? Historical links will remain resolvable.`,
-      )
-    )
-      return;
+  const handleConfirmRetire = async () => {
+    if (!retireTarget) return;
+    setRetiring(true);
+    setRetireError(null);
     try {
-      await api.retireAdminMedia(assetId, {
+      await api.retireAdminMedia(retireTarget.id, {
         note: "Retired from admin media library",
       });
+      const retiredName = formatMediaDisplayName(retireTarget);
+      const retiredId = retireTarget.id;
+      setRetireTarget(null);
+      setStatusMsg(`${retiredName} retired.`);
       reload();
-      if (inspectingId === assetId) {
-        try {
-          await refreshInspectedAsset(assetId);
-        } catch (refreshError: unknown) {
-          setInspectError(
-            getErrorMessage(
-              refreshError,
-              "Asset retired, but its details could not be refreshed",
-            ),
-          );
-        }
+      if (activeItemParam === retiredId) {
+        await fetchAssetDetail(retiredId);
       }
     } catch (err: unknown) {
-      alert(`Error retiring asset: ${getErrorMessage(err, String(err))}`);
+      setRetireError(getErrorMessage(err, "Failed to retire media asset"));
+    } finally {
+      setRetiring(false);
     }
   };
 
-  return (
-    <div className="space-y-4">
-      {/* Persistent schema definition header */}
-      <TableDefinitionHeader tableName="media_assets" />
+  const baseBreadcrumb = pageMeta?.breadcrumb ?? [
+    { label: "Content" },
+    { label: MEDIA_LIBRARY_TITLE },
+  ];
+  const title = pageMeta?.title ?? MEDIA_LIBRARY_TITLE;
+  const description = pageMeta?.description ?? MEDIA_LIBRARY_DESCRIPTION;
 
-      {/* Action and Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card p-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1">
-          <div className="relative min-w-[220px] flex-1 max-w-sm">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+  const createDialog = (
+    <Dialog
+      open={createOpen}
+      onOpenChange={(open) => {
+        setCreateOpen(open);
+        if (!open) setCreateError(null);
+      }}
+    >
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>New media asset</DialogTitle>
+          <DialogDescription>
+            Register an image, video, or document with an immutable v1 source
+            record.
+          </DialogDescription>
+        </DialogHeader>
+
+        {createError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {createError}
+          </p>
+        ) : null}
+
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>Kind</Label>
+            <Select
+              value={createKind}
+              onValueChange={(value) => {
+                if (
+                  value === "image" ||
+                  value === "video" ||
+                  value === "document"
+                ) {
+                  setCreateKind(value);
+                }
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select kind">
+                  {KIND_LABELS[createKind]}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="image">Image</SelectItem>
+                <SelectItem value="video">Video</SelectItem>
+                <SelectItem value="document">Document</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="media-create-url">Source URL</Label>
             <Input
-              type="search"
-              placeholder="Search filename, alt text, caption..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3"
+              id="media-create-url"
+              type="url"
+              placeholder="https://cdn.prod.website-files.com/..."
+              value={createUrl}
+              onChange={(e) => setCreateUrl(e.target.value)}
             />
           </div>
 
-          <NativeSelect
-            value={selectedKind}
-            onChange={(e) => setSelectedKind(e.target.value)}
-          >
-            <option value="all">All Kinds</option>
-            <option value="image">Images</option>
-            <option value="video">Videos</option>
-            <option value="document">Documents</option>
-          </NativeSelect>
+          <div className="space-y-1.5">
+            <Label htmlFor="media-create-filename">Filename</Label>
+            <Input
+              id="media-create-filename"
+              type="text"
+              placeholder="e.g. catskills-suite.jpg"
+              value={createFilename}
+              onChange={(e) => setCreateFilename(e.target.value)}
+            />
+          </div>
 
-          <NativeSelect
-            value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-          >
-            <option value="all">All Statuses</option>
-            <option value="active">Active Only</option>
-            <option value="retired">Retired Only</option>
-          </NativeSelect>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="media-create-alt">Alt text</Label>
+              <Input
+                id="media-create-alt"
+                type="text"
+                placeholder="Accessibility description"
+                value={createAltText}
+                onChange={(e) => setCreateAltText(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="media-create-caption">Caption</Label>
+              <Input
+                id="media-create-caption"
+                type="text"
+                placeholder="Optional editorial caption"
+                value={createCaption}
+                onChange={(e) => setCreateCaption(e.target.value)}
+              />
+            </div>
+          </div>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => reload()}
-            className="gap-1.5"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Refresh
-          </Button>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="media-create-width">Width (px)</Label>
+              <Input
+                id="media-create-width"
+                type="number"
+                placeholder="1920"
+                value={createWidth}
+                onChange={(e) =>
+                  setCreateWidth(
+                    e.target.value ? parseInt(e.target.value, 10) : "",
+                  )
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="media-create-height">Height (px)</Label>
+              <Input
+                id="media-create-height"
+                type="number"
+                placeholder="1080"
+                value={createHeight}
+                onChange={(e) =>
+                  setCreateHeight(
+                    e.target.value ? parseInt(e.target.value, 10) : "",
+                  )
+                }
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="media-create-sha256">
+              SHA-256 checksum (optional)
+            </Label>
+            <Input
+              id="media-create-sha256"
+              type="text"
+              placeholder="Hex hash for duplicate detection"
+              value={createSha256}
+              onChange={(e) => setCreateSha256(e.target.value)}
+              className="font-mono text-xs"
+            />
+          </div>
         </div>
 
-        <Button
-          variant="default"
-          size="sm"
-          onClick={() => setCreateOpen(true)}
-          className="gap-1.5"
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={creating}
+            onClick={() => setCreateOpen(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="default"
+            loading={creating}
+            disabled={creating || !isHttpSourceUrl(createUrl)}
+            onClick={() => void handleCreateAsset()}
+          >
+            Add asset
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  const replaceDialog = (
+    <Dialog
+      open={Boolean(replaceTarget)}
+      onOpenChange={(open) => {
+        if (!open) {
+          setReplaceTarget(null);
+          setReplaceError(null);
+        }
+      }}
+    >
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Replace version</DialogTitle>
+          <DialogDescription>
+            {replaceTarget
+              ? `Advance ${formatMediaDisplayName(replaceTarget)} from v${replaceTarget.version} to v${replaceTarget.version + 1} while keeping existing placements intact.`
+              : "Register a replacement source URL."}
+          </DialogDescription>
+        </DialogHeader>
+
+        {replaceError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {replaceError}
+          </p>
+        ) : null}
+
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="media-replace-url">New source URL</Label>
+            <Input
+              id="media-replace-url"
+              type="url"
+              placeholder="https://cdn.prod.website-files.com/..."
+              value={replaceUrl}
+              onChange={(e) => setReplaceUrl(e.target.value)}
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="media-replace-width">Width (px)</Label>
+              <Input
+                id="media-replace-width"
+                type="number"
+                placeholder="1920"
+                value={replaceWidth}
+                onChange={(e) =>
+                  setReplaceWidth(
+                    e.target.value ? parseInt(e.target.value, 10) : "",
+                  )
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="media-replace-height">Height (px)</Label>
+              <Input
+                id="media-replace-height"
+                type="number"
+                placeholder="1080"
+                value={replaceHeight}
+                onChange={(e) =>
+                  setReplaceHeight(
+                    e.target.value ? parseInt(e.target.value, 10) : "",
+                  )
+                }
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="media-replace-sha256">
+              SHA-256 checksum (optional)
+            </Label>
+            <Input
+              id="media-replace-sha256"
+              type="text"
+              placeholder="Hex hash of replacement file"
+              value={replaceSha256}
+              onChange={(e) => setReplaceSha256(e.target.value)}
+              className="font-mono text-xs"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="media-replace-note">Change note</Label>
+            <Input
+              id="media-replace-note"
+              type="text"
+              placeholder="Reason for replacement"
+              value={replaceNote}
+              onChange={(e) => setReplaceNote(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={replacing}
+            onClick={() => setReplaceTarget(null)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="default"
+            loading={replacing}
+            disabled={replacing || !isHttpSourceUrl(replaceUrl)}
+            onClick={() => void handleReplaceVersion()}
+          >
+            {replaceTarget
+              ? `Save v${replaceTarget.version + 1}`
+              : "Save version"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  const retireDialog = (
+    <Dialog
+      open={Boolean(retireTarget)}
+      onOpenChange={(open) => {
+        if (!open) {
+          setRetireTarget(null);
+          setRetireError(null);
+        }
+      }}
+    >
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Retire media asset</DialogTitle>
+          <DialogDescription>
+            {retireTarget
+              ? `Retire ${formatMediaDisplayName(retireTarget)}? Historical placements will keep resolving, and the asset will move out of the active library.`
+              : "Retire this asset?"}
+          </DialogDescription>
+        </DialogHeader>
+        {retireError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {retireError}
+          </p>
+        ) : null}
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={retiring}
+            onClick={() => setRetireTarget(null)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            loading={retiring}
+            disabled={retiring}
+            onClick={() => void handleConfirmRetire()}
+          >
+            Retire asset
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  const fallbackItem = activeItemParam
+    ? (items.find(
+        (asset) =>
+          asset.id === activeItemParam || asset.mediaId === activeItemParam,
+      ) ?? null)
+    : null;
+  const activeAsset = activeItemParam
+    ? (detailData?.item ?? fallbackItem)
+    : null;
+
+  const switcherItems = useMemo(() => {
+    const list = [...items];
+    if (activeAsset && !list.some((item) => item.id === activeAsset.id)) {
+      list.unshift(activeAsset);
+    }
+    return list.map((asset) => ({
+      id: asset.id,
+      title: formatMediaDisplayName(asset),
+      subtitle: `${KIND_LABELS[asset.kind]} · v${asset.version}`,
+      active: asset.status === "active",
+    }));
+  }, [items, activeAsset]);
+
+  // ── ItemLayout Detail View (/media/[itemId]) ──────────────────────────────
+  if (activeItemParam) {
+    const itemTitle = activeAsset
+      ? formatMediaDisplayName(activeAsset)
+      : detailLoading
+        ? "Loading asset…"
+        : activeItemParam;
+
+    const itemBreadcrumb = [
+      ...baseBreadcrumb.map((seg) =>
+        seg.href === "/media" ? { ...seg, onClick: returnToDirectory } : seg,
+      ),
+      { label: itemTitle },
+    ];
+
+    const versionsCount = detailData?.versions?.length ?? 0;
+    const placementsCount = detailData?.placements?.length ?? 0;
+    const revisionsCount = detailData?.revisions?.length ?? 0;
+
+    return (
+      <>
+        <PageLayout
+          breadcrumb={itemBreadcrumb}
+          title={title}
+          description={description}
+          directoryMode={false}
         >
-          <Plus className="h-4 w-4" />
-          Add Media Asset
-        </Button>
-      </div>
-
-      {/* Main Assets Grid / States */}
-      {loading ? (
-        <LoadingPanel label="Loading media assets" />
-      ) : error ? (
-        <ErrorPanel message={error} onRetry={reload} />
-      ) : !items.length ? (
-        <EmptyPanel message="No media assets match the current filter or exist in D1 yet." />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {items.map((asset) => (
-            <div
-              key={asset.id}
-              className={`flex flex-col justify-between rounded-lg border bg-card p-3 shadow-2xs transition-all hover:border-primary/50 ${
-                asset.status === "retired"
-                  ? "opacity-60 border-dashed"
-                  : "border-border"
-              }`}
-            >
-              <div className="space-y-2">
-                {/* Thumbnail Preview */}
-                <div className="relative aspect-video w-full overflow-hidden rounded-md bg-muted">
-                  {asset.kind === "image" && asset.sourceUrl ? (
-                    <img
-                      src={asset.sourceUrl}
-                      alt={asset.altText ?? asset.filename ?? "Media asset"}
-                      className="h-full w-full object-cover"
-                      onError={(e) => {
-                        (e.target as HTMLElement).style.display = "none";
-                      }}
-                    />
-                  ) : asset.kind === "video" && asset.sourceUrl ? (
-                    <video
-                      src={asset.sourceUrl}
-                      muted
-                      preload="metadata"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : asset.kind === "document" && asset.sourceUrl ? (
-                    <a
-                      href={asset.sourceUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex h-full w-full items-center justify-center text-xs text-primary"
-                    >
-                      Open document
-                    </a>
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                      <ImageIcon className="h-10 w-10 opacity-30" />
-                    </div>
-                  )}
-
-                  {/* Version Badge */}
-                  <div className="absolute top-2 left-2 rounded bg-background/90 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-foreground shadow-xs">
-                    v{asset.version}
-                  </div>
-
-                  {/* Status Badge */}
-                  <div className="absolute top-2 right-2">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                        asset.status === "active"
-                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                          : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
-                      }`}
-                    >
-                      {asset.status}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Metadata info */}
-                <div>
-                  <h3
-                    className="truncate font-medium text-xs text-foreground"
-                    title={asset.filename ?? asset.id}
-                  >
-                    {asset.filename ?? asset.id}
-                  </h3>
-                  <p
-                    className="font-mono text-[10px] text-muted-foreground truncate"
-                    title={asset.id}
-                  >
-                    ID: {asset.id}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                  {asset.width && asset.height && (
-                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px]">
-                      {asset.width}×{asset.height}
-                    </span>
-                  )}
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-[10px]">
-                    {asset.placementsCount}{" "}
-                    {asset.placementsCount === 1 ? "placement" : "placements"}
-                  </span>
-                  {asset.locationId && (
-                    <span className="inline-flex items-center gap-1 text-[10px] text-primary">
-                      <MapPin className="h-2.5 w-2.5" />
-                      {asset.locationId}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Card Actions */}
-              <div className="mt-3 pt-2.5 border-t border-border flex items-center justify-between gap-2">
+          <ItemLayout
+            title={itemTitle}
+            tooltip="Inspect asset metadata, version history, and editorial placements."
+            showTabs={Boolean(detailData?.item)}
+            tabs={[
+              { value: "overview", label: "Overview" },
+              { value: "versions", label: `Versions (${versionsCount})` },
+              { value: "placements", label: `Placements (${placementsCount})` },
+              { value: "revisions", label: `Audit log (${revisionsCount})` },
+            ]}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            showDropdown={true}
+            items={switcherItems}
+            selectedItemId={activeAsset?.id ?? null}
+            onSelectItem={openAsset}
+            dropdownLabel="Switch asset"
+            dropdownPlaceholder="Select asset"
+            newItemLabel="New asset"
+            onNewItem={() => setCreateOpen(true)}
+            showActiveToggle={activeAsset?.status === "active"}
+            activeLabel="Active"
+            isItemActive={activeAsset?.status === "active"}
+            onItemActiveChange={(checked) => {
+              if (!checked && activeAsset && activeAsset.status === "active") {
+                setRetireError(null);
+                setRetireTarget(activeAsset);
+              }
+            }}
+          >
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={returnToDirectory}
+                >
+                  <ArrowLeft className="size-4" aria-hidden="true" />
+                  <span>All media</span>
+                </Button>
+                <Button
+                  type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => updateInspectingId(asset.id)}
-                  className="text-xs flex-1"
+                  onClick={() => {
+                    reload();
+                    void fetchAssetDetail(activeItemParam);
+                  }}
+                  disabled={detailLoading}
                 >
-                  Inspect
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setReplaceTarget(asset)}
-                  className="text-xs flex-1"
-                  disabled={asset.status === "retired"}
-                >
-                  Replace
+                  <RefreshCw
+                    className={cn("size-3.5", detailLoading && "animate-spin")}
+                    aria-hidden="true"
+                  />
+                  <span>Refresh</span>
                 </Button>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
-      {!loading && hasMore && (
-        <div className="flex justify-center">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={loadingMore || !nextCursor}
-            onClick={loadMore}
-          >
-            {loadingMore ? "Loading..." : "Load more"}
-          </Button>
-        </div>
-      )}
-      {loadMoreError && (
-        <div role="alert" className="text-xs text-destructive">
-          {loadMoreError}
-        </div>
-      )}
 
-      {/* INSPECT ASSET DIALOG */}
-      <Dialog
-        open={!!inspectingId}
-        onOpenChange={(open) => !open && updateInspectingId(null)}
-      >
-        <DialogContent className="max-w-3xl max-h-[85vh] flex flex-col gap-4 overflow-hidden">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Layers className="h-5 w-5 text-primary" />
-              Asset Details: {inspectData?.item?.filename ?? inspectingId}
-            </DialogTitle>
-            <DialogDescription>
-              Stable media identity is preserved while source URLs are
-              versioned.
-            </DialogDescription>
-          </DialogHeader>
+              {statusMsg ? (
+                <p role="status" className="text-sm text-foreground">
+                  {statusMsg}
+                </p>
+              ) : null}
 
-          {inspectLoading ? (
-            <div className="py-12 text-center text-xs text-muted-foreground">
-              Loading asset details...
-            </div>
-          ) : inspectError ? (
-            <div className="py-8 text-center text-xs text-destructive">
-              {inspectError}
-            </div>
-          ) : !inspectData?.item ? null : (
-            <div className="flex-1 overflow-y-auto space-y-4">
-              {/* Top Fact Sheet */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-md border border-border bg-muted/20 p-3 text-xs">
-                <div>
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider block">
-                    Stable Media ID
-                  </span>
-                  <span className="font-mono font-medium text-foreground text-[11px] select-all">
-                    {inspectData.item.id}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider block">
-                    Current Version
-                  </span>
-                  <span className="font-mono font-semibold text-foreground">
-                    v{inspectData.item.version}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider block">
-                    Dimensions
-                  </span>
-                  <span className="font-mono text-foreground">
-                    {inspectData.item.width && inspectData.item.height
-                      ? `${inspectData.item.width}×${inspectData.item.height}`
-                      : "—"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider block">
-                    Status
-                  </span>
-                  <span className="capitalize font-medium text-foreground">
-                    {inspectData.item.status}
-                  </span>
-                </div>
-              </div>
-
-              {/* Tabs for Versions, Placements, and Revisions */}
-              <Tabs defaultValue="versions" className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
-                  <TabsTrigger value="versions">
-                    Version History ({inspectData.versions?.length ?? 0})
-                  </TabsTrigger>
-                  <TabsTrigger value="placements">
-                    Placements ({inspectData.placements?.length ?? 0})
-                  </TabsTrigger>
-                  <TabsTrigger value="revisions">
-                    Audit Log ({inspectData.revisions?.length ?? 0})
-                  </TabsTrigger>
-                </TabsList>
-
-                {/* VERSION HISTORY TAB */}
-                <TabsContent value="versions" className="space-y-2.5 pt-2">
-                  <p className="text-[11px] text-muted-foreground">
-                    Each version records a source URL change without altering
-                    existing placements.
+              {detailLoading && !detailData ? (
+                <LoadingPanel label="Loading asset details" />
+              ) : detailError && !detailData ? (
+                <ErrorPanel
+                  message={detailError}
+                  onRetry={() => void fetchAssetDetail(activeItemParam)}
+                />
+              ) : !detailData?.item ? (
+                <Card className="flex min-h-48 flex-col items-center justify-center gap-3 p-6 text-center">
+                  <p className="text-sm font-medium text-foreground">
+                    Media asset not found
                   </p>
-                  <div className="space-y-2">
-                    {(inspectData.versions ?? []).map((ver) => (
-                      <div
-                        key={ver.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-2.5 text-xs bg-card"
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={returnToDirectory}
+                  >
+                    Back to Media Library
+                  </Button>
+                </Card>
+              ) : activeTab === "versions" ? (
+                <Card className="overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/35 px-5 py-4">
+                    <div>
+                      <h3 className="font-(family-name:--ap-font-subheading) text-base font-semibold text-foreground">
+                        Version history
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Source URL changes are stored as immutable versions
+                        without breaking placements.
+                      </p>
+                    </div>
+                    {detailData.item.status === "active" ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setReplaceTarget(detailData.item)}
                       >
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-semibold text-foreground">
-                              Version {ver.version}
-                            </span>
-                            {ver.id === inspectData.item.currentVersionId && (
-                              <span className="rounded bg-primary/10 text-primary text-[10px] font-medium px-1.5 py-0.5">
-                                Current
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[10px] text-muted-foreground font-mono">
-                            ID: {ver.id}
-                          </div>
-                          {ver.sha256 && (
-                            <div className="text-[10px] text-muted-foreground font-mono truncate max-w-sm">
-                              SHA256: {ver.sha256}
-                            </div>
-                          )}
-                        </div>
-                        <div className="text-right text-[11px] text-muted-foreground">
-                          <div>
-                            {ver.width && ver.height
-                              ? `${ver.width}×${ver.height}`
-                              : "Unknown dimensions"}
-                          </div>
-                          <div className="text-[10px]">{ver.createdAt}</div>
-                        </div>
-                      </div>
-                    ))}
+                        Replace version
+                      </Button>
+                    ) : null}
                   </div>
-                </TabsContent>
-
-                {/* PLACEMENTS TAB */}
-                <TabsContent value="placements" className="space-y-2.5 pt-2">
-                  <p className="text-[11px] text-muted-foreground">
-                    Editorial targets currently referencing this media asset.
-                    Placements support contextual overrides.
-                  </p>
-                  {(inspectData.placements?.length ?? 0) === 0 ? (
-                    <div className="py-6 text-center text-xs text-muted-foreground">
-                      No active placements found for this asset.
+                  <div className="divide-y divide-border/35">
+                    {detailData.versions.map((ver) => {
+                      const isCurrent =
+                        ver.id === detailData.item.currentVersionId;
+                      const sizeLabel = formatByteSize(ver.byteSize);
+                      return (
+                        <div
+                          key={ver.id}
+                          className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-sm font-medium text-foreground tabular-nums">
+                              Version {ver.version}
+                              {isCurrent ? (
+                                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                                  · Current
+                                </span>
+                              ) : null}
+                            </p>
+                            <p className="truncate font-mono text-xs text-muted-foreground">
+                              {ver.id}
+                            </p>
+                            {ver.sha256 ? (
+                              <p className="truncate font-mono text-xs text-muted-foreground/80">
+                                SHA-256: {ver.sha256}
+                              </p>
+                            ) : null}
+                          </div>
+                          <div className="flex shrink-0 flex-col items-end gap-0.5 text-right text-xs text-muted-foreground tabular-nums">
+                            <span>
+                              {ver.width && ver.height
+                                ? `${ver.width}×${ver.height}`
+                                : "Dimensions unknown"}
+                              {sizeLabel ? ` · ${sizeLabel}` : ""}
+                            </span>
+                            <span>{formatShortDate(ver.createdAt)}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              ) : activeTab === "placements" ? (
+                <Card className="overflow-hidden">
+                  <div className="border-b border-border/35 px-5 py-4">
+                    <h3 className="font-(family-name:--ap-font-subheading) text-base font-semibold text-foreground">
+                      Placements
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Editorial records referencing this asset and any local copy
+                      overrides.
+                    </p>
+                  </div>
+                  {detailData.placements.length === 0 ? (
+                    <div className="px-5 py-10 text-center text-sm text-muted-foreground">
+                      No placements reference this asset yet.
                     </div>
                   ) : (
-                    <div className="space-y-2">
-                      {(inspectData.placements ?? []).map((p) => (
+                    <div className="divide-y divide-border/35">
+                      {detailData.placements.map((placement) => (
                         <div
-                          key={p.id}
-                          className="flex flex-col gap-1 rounded-md border border-border p-2.5 text-xs bg-card"
+                          key={placement.id}
+                          className="space-y-1.5 px-5 py-4"
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-medium text-foreground">
-                              {p.targetTable} → {p.targetId} ({p.placementType})
-                            </span>
-                            <span className="font-mono text-[11px] text-muted-foreground">
-                              Order: #{p.displayOrder}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-sm font-medium text-foreground">
+                              {placement.targetTable} · {placement.placementType}
+                            </p>
+                            <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                              Order {placement.displayOrder}
                             </span>
                           </div>
-                          {(p.altTextOverride || p.captionOverride) && (
-                            <div className="mt-1 space-y-0.5 text-[11px] text-muted-foreground border-l-2 border-primary/40 pl-2">
-                              {p.altTextOverride && (
-                                <div>
-                                  Alt Override:{" "}
-                                  <span className="text-foreground">
-                                    {p.altTextOverride}
-                                  </span>
-                                </div>
-                              )}
-                              {p.captionOverride && (
-                                <div>
-                                  Caption Override:{" "}
-                                  <span className="text-foreground">
-                                    {p.captionOverride}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          )}
+                          <p className="font-mono text-xs text-muted-foreground">
+                            {placement.targetId}
+                          </p>
+                          {placement.altTextOverride ? (
+                            <p className="text-xs text-muted-foreground">
+                              Alt override:{" "}
+                              <span className="text-foreground">
+                                {placement.altTextOverride}
+                              </span>
+                            </p>
+                          ) : null}
+                          {placement.captionOverride ? (
+                            <p className="text-xs text-muted-foreground">
+                              Caption override:{" "}
+                              <span className="text-foreground">
+                                {placement.captionOverride}
+                              </span>
+                            </p>
+                          ) : null}
                         </div>
                       ))}
                     </div>
                   )}
-                </TabsContent>
-
-                {/* REVISION AUDIT TAB */}
-                <TabsContent value="revisions" className="space-y-2.5 pt-2">
-                  <p className="text-[11px] text-muted-foreground">
-                    Audit trail of all mutations performed on this media asset.
-                  </p>
-                  <div className="space-y-2">
-                    {(inspectData.revisions ?? []).map((rev) => (
-                      <div
-                        key={rev.id}
-                        className="flex flex-col gap-1 rounded-md border border-border p-2 text-xs bg-card"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-primary capitalize">
-                            {rev.action.replace("_", " ")}
-                          </span>
-                          <span className="font-mono text-[10px] text-muted-foreground">
-                            {rev.createdAt}
-                          </span>
-                        </div>
-                        {rev.actor && (
-                          <div className="text-[11px] text-muted-foreground">
-                            Actor:{" "}
-                            <span className="text-foreground">{rev.actor}</span>
-                          </div>
-                        )}
-                        {rev.note && (
-                          <div className="text-[11px] text-foreground italic">
-                            "{rev.note}"
-                          </div>
-                        )}
-                        {rev.fromVersionId && rev.toVersionId && (
-                          <div className="font-mono text-[10px] text-muted-foreground">
-                            {rev.fromVersionId} → {rev.toVersionId}
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                </Card>
+              ) : activeTab === "revisions" ? (
+                <Card className="overflow-hidden">
+                  <div className="border-b border-border/35 px-5 py-4">
+                    <h3 className="font-(family-name:--ap-font-subheading) text-base font-semibold text-foreground">
+                      Audit log
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Chronological record of changes made to this media asset.
+                    </p>
                   </div>
-                </TabsContent>
-              </Tabs>
-            </div>
-          )}
+                  {detailData.revisions.length === 0 ? (
+                    <div className="px-5 py-10 text-center text-sm text-muted-foreground">
+                      No mutations recorded yet.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-border/35">
+                      {detailData.revisions.map((rev) => (
+                        <div key={rev.id} className="space-y-1 px-5 py-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-sm font-medium capitalize text-foreground">
+                              {rev.action.replaceAll("_", " ")}
+                            </p>
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                              {formatShortDate(rev.createdAt)}
+                            </span>
+                          </div>
+                          {rev.actor ? (
+                            <p className="text-xs text-muted-foreground">
+                              By {rev.actor}
+                            </p>
+                          ) : null}
+                          {rev.note ? (
+                            <p className="text-sm text-foreground">
+                              {rev.note}
+                            </p>
+                          ) : null}
+                          {rev.fromVersionId && rev.toVersionId ? (
+                            <p className="font-mono text-xs text-muted-foreground">
+                              {rev.fromVersionId} → {rev.toVersionId}
+                            </p>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              ) : (
+                <Card className="p-(--ap-card-padding,1.25rem) sm:p-6">
+                  <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(280px,1.05fr)_minmax(0,1.25fr)]">
+                    {/* Left: Focal media preview + quiet metadata + primary actions */}
+                    <div className="flex flex-col gap-5 lg:border-r lg:border-border/35 lg:pr-8">
+                      <div className="aspect-[4/3] w-full overflow-hidden rounded-md bg-muted/35">
+                        <MediaPreview
+                          asset={detailData.item}
+                          iconSize="lg"
+                          fit="contain"
+                        />
+                      </div>
 
-          <DialogFooter className="flex items-center justify-between border-t border-border pt-3">
-            <div>
-              {inspectData?.item?.status === "active" && (
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => handleRetire(inspectData.item.id)}
-                >
-                  Retire Asset
-                </Button>
+                      <p className="text-center font-(family-name:--ap-font-label) text-xs text-muted-foreground tabular-nums">
+                        {KIND_LABELS[detailData.item.kind]}
+                        <span className="mx-2" aria-hidden="true">
+                          ·
+                        </span>
+                        v{detailData.item.version}
+                        {detailData.item.width && detailData.item.height ? (
+                          <>
+                            <span className="mx-2" aria-hidden="true">
+                              ·
+                            </span>
+                            {detailData.item.width}×{detailData.item.height}
+                          </>
+                        ) : null}
+                        <span className="mx-2" aria-hidden="true">
+                          ·
+                        </span>
+                        {formatPlacementsLabel(placementsCount)}
+                        {detailData.item.status === "retired" ? (
+                          <>
+                            <span className="mx-2" aria-hidden="true">
+                              ·
+                            </span>
+                            Retired
+                          </>
+                        ) : null}
+                      </p>
+
+                      {detailData.item.status === "active" ? (
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setReplaceTarget(detailData.item)}
+                          >
+                            Replace version
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setRetireError(null);
+                              setRetireTarget(detailData.item);
+                            }}
+                          >
+                            Retire
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    {/* Right: Structured unboxed asset metadata */}
+                    <dl className="min-w-0 divide-y divide-border/35">
+                      <DetailRow
+                        label="Media ID"
+                        value={detailData.item.id}
+                        mono={true}
+                      />
+                      <DetailRow
+                        label="Property"
+                        value={resolvePropertyName(detailData.item.locationId)}
+                      />
+                      <DetailRow
+                        label="Filename"
+                        value={
+                          detailData.item.filename ??
+                          detailData.item.originalFilename ??
+                          "—"
+                        }
+                        mono={true}
+                      />
+                      <DetailRow
+                        label="Alt text"
+                        value={detailData.item.altText || "—"}
+                      />
+                      <DetailRow
+                        label="Caption"
+                        value={detailData.item.caption || "—"}
+                      />
+                      {detailData.item.description ? (
+                        <DetailRow
+                          label="Description"
+                          value={detailData.item.description}
+                        />
+                      ) : null}
+                      <DetailRow
+                        label="Source URL"
+                        value={
+                          detailData.item.sourceUrl &&
+                          isHttpSourceUrl(detailData.item.sourceUrl) ? (
+                            <a
+                              href={detailData.item.sourceUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex max-w-full items-center gap-1.5 text-sm text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+                            >
+                              <span className="truncate">Open source file</span>
+                              <ExternalLink
+                                className="size-3.5 shrink-0 text-muted-foreground"
+                                aria-hidden="true"
+                              />
+                            </a>
+                          ) : (
+                            "—"
+                          )
+                        }
+                      />
+                      <DetailRow
+                        label="Updated"
+                        value={
+                          <span className="tabular-nums">
+                            {formatShortDate(detailData.item.updatedAt)}
+                          </span>
+                        }
+                      />
+                    </dl>
+                  </div>
+                </Card>
               )}
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => updateInspectingId(null)}
-            >
-              Close
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ItemLayout>
+        </PageLayout>
+        {createDialog}
+        {replaceDialog}
+        {retireDialog}
+      </>
+    );
+  }
 
-      {/* REPLACE VERSION MODAL */}
-      <Dialog
-        open={!!replaceTarget}
-        onOpenChange={(open) => !open && setReplaceTarget(null)}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <History className="h-5 w-5 text-primary" />
-              Replace Media Version
-            </DialogTitle>
-            <DialogDescription>
-              Registering a replacement source URL will advance this asset from{" "}
-              <strong>v{replaceTarget?.version}</strong> to{" "}
-              <strong>v{(replaceTarget?.version ?? 1) + 1}</strong>. Its stable
-              identity (<span className="font-mono">{replaceTarget?.id}</span>)
-              and existing placements are preserved.
-            </DialogDescription>
-          </DialogHeader>
-
-          {replaceError && (
-            <div className="rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive">
-              {replaceError}
-            </div>
-          )}
-
-          <div className="space-y-3 text-xs">
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-foreground">
-                New Webflow Source URL
-              </span>
-              <Input
-                type="url"
-                placeholder="https://cdn.prod.website-files.com/..."
-                value={replaceUrl}
-                onChange={(e) => setReplaceUrl(e.target.value)}
+  // ── Directory View (/media) ───────────────────────────────────────────────
+  return (
+    <>
+      <PageLayout
+        breadcrumb={baseBreadcrumb}
+        title={title}
+        description={description}
+        directoryMode={true}
+        showTabs={false}
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search media..."
+        searchAriaLabel="Search media"
+        filters={[
+          {
+            id: "media-kind-filter",
+            value: selectedKind,
+            onChange: (value) => setSelectedKind(value || "all"),
+            ariaLabel: "Filter by kind",
+            placeholder: "All kinds",
+            options: [
+              { value: "all", label: "All kinds" },
+              { value: "image", label: "Images" },
+              { value: "video", label: "Videos" },
+              { value: "document", label: "Documents" },
+            ],
+          },
+          {
+            id: "media-status-filter",
+            value: selectedStatus,
+            onChange: (value) => setSelectedStatus(value || "active"),
+            ariaLabel: "Filter by status",
+            placeholder: "Active",
+            options: [
+              { value: "active", label: "Active" },
+              { value: "retired", label: "Retired" },
+              { value: "all", label: "All statuses" },
+            ],
+          },
+        ]}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        showPrimaryAction={true}
+        primaryActionLabel="New asset"
+        onPrimaryAction={() => setCreateOpen(true)}
+        toolbarExtras={
+          statusMsg ? (
+            <span role="status" className="text-xs text-muted-foreground">
+              {statusMsg}
+            </span>
+          ) : null
+        }
+        items={items}
+        keyExtractor={(asset) => asset.id}
+        gridClassName="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        emptyState={
+          <div className="space-y-4">
+            {error ? <ErrorPanel message={error} onRetry={reload} /> : null}
+            <Card className="flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center">
+              <ImageIcon
+                className="size-8 text-muted-foreground/60"
+                aria-hidden="true"
               />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-foreground">
-                SHA-256 Checksum (optional)
-              </span>
-              <Input
-                type="text"
-                placeholder="Hex hash of file"
-                value={replaceSha256}
-                onChange={(e) => setReplaceSha256(e.target.value)}
-                className="font-mono"
-              />
-            </label>
-
-            <div className="grid grid-cols-2 gap-2">
-              <label className="flex flex-col gap-1">
-                <span className="font-medium text-foreground">Width (px)</span>
-                <Input
-                  type="number"
-                  placeholder="1920"
-                  value={replaceWidth}
-                  onChange={(e) =>
-                    setReplaceWidth(
-                      e.target.value ? parseInt(e.target.value, 10) : "",
-                    )
-                  }
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-medium text-foreground">Height (px)</span>
-                <Input
-                  type="number"
-                  placeholder="1080"
-                  value={replaceHeight}
-                  onChange={(e) =>
-                    setReplaceHeight(
-                      e.target.value ? parseInt(e.target.value, 10) : "",
-                    )
-                  }
-                />
-              </label>
-            </div>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-foreground">Change Note</span>
-              <Input
-                type="text"
-                placeholder="Reason for replacement (e.g. higher resolution color grade)"
-                value={replaceNote}
-                onChange={(e) => setReplaceNote(e.target.value)}
-              />
-            </label>
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">
+                  {loading && !data ? "Loading media…" : "No media found"}
+                </p>
+                {!loading || data ? (
+                  <p className="text-xs text-muted-foreground">
+                    Try adjusting your search or register a new media asset.
+                  </p>
+                ) : null}
+              </div>
+              {!loading || data ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCreateOpen(true)}
+                >
+                  New asset
+                </Button>
+              ) : null}
+            </Card>
           </div>
+        }
+        renderCard={(asset) => {
+          const displayName = formatMediaDisplayName(asset);
+          const isRetired = asset.status === "retired";
 
-          <DialogFooter className="flex justify-end gap-2 border-t border-border pt-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setReplaceTarget(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              disabled={replacing || !isHttpSourceUrl(replaceUrl)}
-              onClick={handleReplaceVersion}
-            >
-              {replacing
-                ? "Registering..."
-                : `Register v${(replaceTarget?.version ?? 1) + 1}`}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          return (
+            <article className="group relative flex flex-col overflow-hidden rounded-(--ap-card-radius,var(--radius)) border border-border/60 bg-card transition-colors hover:border-foreground/35">
+              {/* Quiet top-right hover/focus actions menu */}
+              <div className="absolute right-2 top-2 z-10 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Actions for ${displayName}`}
+                        className="h-7 w-7 bg-card/90 backdrop-blur-xs hover:bg-muted"
+                      />
+                    }
+                  >
+                    <MoreHorizontal className="size-4" aria-hidden="true" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem onClick={() => openAsset(asset.id)}>
+                        View details
+                      </DropdownMenuItem>
+                      {!isRetired ? (
+                        <>
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setReplaceError(null);
+                              setReplaceTarget(asset);
+                            }}
+                          >
+                            Replace version
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setRetireError(null);
+                              setRetireTarget(asset);
+                            }}
+                          >
+                            Retire
+                          </DropdownMenuItem>
+                        </>
+                      ) : null}
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
 
-      {/* CREATE ASSET MODAL */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Plus className="h-5 w-5 text-primary" />
-              Register New Media Asset
-            </DialogTitle>
-            <DialogDescription>
-              Creates a stable media asset record with initial immutable version
-              v1.
-            </DialogDescription>
-          </DialogHeader>
-
-          {createError && (
-            <div className="rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive">
-              {createError}
-            </div>
-          )}
-
-          <div className="space-y-3 text-xs">
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-foreground">Media Kind</span>
-              <NativeSelect
-                value={createKind}
-                onChange={(e) =>
-                  setCreateKind(
-                    e.target.value as "image" | "video" | "document",
-                  )
-                }
+              <button
+                type="button"
+                onClick={() => openAsset(asset.id)}
+                className="flex flex-1 cursor-pointer flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
-                <option value="image">Image</option>
-                <option value="video">Video</option>
-                <option value="document">Document</option>
-              </NativeSelect>
-            </label>
+                {/* Focal media preview stage */}
+                <div className="aspect-[4/3] w-full overflow-hidden bg-muted/35">
+                  <MediaPreview
+                    asset={asset}
+                    className="transition-transform duration-150 group-hover:scale-[1.03]"
+                  />
+                </div>
 
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-foreground">
-                Original Filename
-              </span>
-              <Input
-                type="text"
-                placeholder="e.g. catskills-suite.jpg"
-                value={createFilename}
-                onChange={(e) => setCreateFilename(e.target.value)}
-              />
-            </label>
+                {/* Clean unboxed caption + metadata */}
+                <div className="space-y-1 border-t border-border/30 px-3.5 py-3">
+                  <h3
+                    className="truncate font-(family-name:--ap-font-subheading) text-sm font-medium text-foreground"
+                    title={asset.filename ?? displayName}
+                  >
+                    {displayName}
+                  </h3>
+                  <p className="truncate font-(family-name:--ap-font-label) text-xs text-muted-foreground tabular-nums">
+                    {KIND_LABELS[asset.kind]}
+                    <span className="mx-1.5" aria-hidden="true">
+                      ·
+                    </span>
+                    v{asset.version}
+                    <span className="mx-1.5" aria-hidden="true">
+                      ·
+                    </span>
+                    {formatPlacementsLabel(asset.placementsCount)}
+                    {isRetired ? (
+                      <>
+                        <span className="mx-1.5" aria-hidden="true">
+                          ·
+                        </span>
+                        Retired
+                      </>
+                    ) : null}
+                  </p>
+                </div>
+              </button>
+            </article>
+          );
+        }}
+        renderListItem={(asset) => {
+          const displayName = formatMediaDisplayName(asset);
+          const isRetired = asset.status === "retired";
 
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-foreground">
-                Existing Webflow Source URL
-              </span>
-              <Input
-                type="url"
-                placeholder="https://cdn.prod.website-files.com/..."
-                value={createUrl}
-                onChange={(e) => setCreateUrl(e.target.value)}
-              />
-            </label>
+          return (
+            <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-foreground/3">
+              <button
+                type="button"
+                onClick={() => openAsset(asset.id)}
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:underline"
+              >
+                <div className="h-11 w-16 shrink-0 overflow-hidden rounded-md bg-muted/35">
+                  <MediaPreview asset={asset} iconSize="sm" />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {displayName}
+                  </p>
+                  <p className="truncate font-mono text-[11px] text-muted-foreground">
+                    {asset.id}
+                  </p>
+                </div>
+              </button>
 
-            <div className="grid grid-cols-2 gap-2">
-              <label className="flex flex-col gap-1">
-                <span className="font-medium text-foreground">Alt Text</span>
-                <Input
-                  type="text"
-                  placeholder="Accessibility text"
-                  value={createAltText}
-                  onChange={(e) => setCreateAltText(e.target.value)}
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-medium text-foreground">Caption</span>
-                <Input
-                  type="text"
-                  placeholder="Editorial caption"
-                  value={createCaption}
-                  onChange={(e) => setCreateCaption(e.target.value)}
-                />
-              </label>
+              <div className="flex shrink-0 items-center gap-4">
+                <span className="hidden font-(family-name:--ap-font-label) text-xs text-muted-foreground tabular-nums sm:inline">
+                  {KIND_LABELS[asset.kind]}
+                  <span className="mx-1.5" aria-hidden="true">
+                    ·
+                  </span>
+                  v{asset.version}
+                  <span className="mx-1.5" aria-hidden="true">
+                    ·
+                  </span>
+                  {formatPlacementsLabel(asset.placementsCount)}
+                  {isRetired ? (
+                    <>
+                      <span className="mx-1.5" aria-hidden="true">
+                        ·
+                      </span>
+                      Retired
+                    </>
+                  ) : null}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openAsset(asset.id)}
+                >
+                  Open
+                </Button>
+              </div>
             </div>
+          );
+        }}
+      />
 
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-foreground">
-                SHA-256 Checksum (optional)
-              </span>
-              <Input
-                type="text"
-                placeholder="Hex string for duplicate detection"
-                value={createSha256}
-                onChange={(e) => setCreateSha256(e.target.value)}
-                className="font-mono"
-              />
-            </label>
+      {!loading && hasMore ? (
+        <div className="mt-5 flex justify-center">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            loading={loadingMore}
+            disabled={loadingMore || !nextCursor}
+            onClick={() => void loadMore()}
+          >
+            Load more
+          </Button>
+        </div>
+      ) : null}
+      {loadMoreError ? (
+        <p role="alert" className="mt-2 text-center text-xs text-destructive">
+          {loadMoreError}
+        </p>
+      ) : null}
 
-            <div className="grid grid-cols-2 gap-2">
-              <label className="flex flex-col gap-1">
-                <span className="font-medium text-foreground">Width (px)</span>
-                <Input
-                  type="number"
-                  placeholder="1920"
-                  value={createWidth}
-                  onChange={(e) =>
-                    setCreateWidth(
-                      e.target.value ? parseInt(e.target.value, 10) : "",
-                    )
-                  }
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-medium text-foreground">Height (px)</span>
-                <Input
-                  type="number"
-                  placeholder="1080"
-                  value={createHeight}
-                  onChange={(e) =>
-                    setCreateHeight(
-                      e.target.value ? parseInt(e.target.value, 10) : "",
-                    )
-                  }
-                />
-              </label>
-            </div>
-          </div>
-
-          <DialogFooter className="flex justify-end gap-2 border-t border-border pt-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCreateOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              disabled={creating || !isHttpSourceUrl(createUrl)}
-              onClick={handleCreateAsset}
-            >
-              {creating ? "Creating..." : "Create Asset (v1)"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+      {createDialog}
+      {replaceDialog}
+      {retireDialog}
+    </>
   );
 }

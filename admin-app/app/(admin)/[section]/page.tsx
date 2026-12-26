@@ -51,6 +51,8 @@ const DIRECTORY_MANAGED_SECTIONS = new Set([
   "rooms",
   "amenities",
   "wordsmith",
+  "icons",
+  "media",
 ]);
 
 /** Single-screen utility routes rendered directly in PageLayout component-slot. */
@@ -133,9 +135,9 @@ function renderSectionContent(
     case "social-feed":
       return <InstagramFeedPanel />;
     case "icons":
-      return <IconLibrarySection />;
+      return <IconLibrarySection pageMeta={pageMeta} />;
     case "media":
-      return <MediaLibrarySection />;
+      return <MediaLibrarySection pageMeta={pageMeta} />;
     case "wordsmith":
       return <WordsmithSection pageMeta={pageMeta} />;
     case "users-access":

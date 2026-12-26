@@ -19,11 +19,14 @@ import {
 } from "@components/ui/card.tsx";
 import { IconAssetField } from "@components/globals/icon-upload-editor.tsx";
 import { Input } from "@components/ui/input.tsx";
-import { ItemLayoutNav } from "@components/layouts/item-layout-nav.tsx";
+import { ItemLayout } from "@components/layouts/ItemLayout.tsx";
 import {
-  ItemViewLayout,
-  type ItemViewListItem,
-} from "@components/layouts/item_view_layout.tsx";
+  AdditionalGlobalsShowcase,
+  ItemCopyAssetEditorShowcase,
+  ItemLayoutShowcase,
+  PageShellShowcase,
+  SectionItemFrameShowcase,
+} from "@components/pages/themes/ComponentLibraryAddons.tsx";
 import {
   type MultiPropertyOption,
   MultiPropertySelect,
@@ -154,69 +157,31 @@ const ACTION_ROW_PRESETS = [
   },
 ] as const;
 
-const ITEM_LIST_OPTIONS = [
-  { value: "Item 1", label: "Item 1" },
-  { value: "Item 2", label: "Item 2" },
-  { value: "Item 3", label: "Item 3" },
-  { value: "Item 4", label: "Item 4" },
+const SAMPLE_DIRECTORY_ITEMS = [
+  {
+    id: "room-1",
+    title: "Alpine Bathing Suite",
+    meta: "Catskills · 2 guests",
+    status: "Published",
+  },
+  {
+    id: "room-2",
+    title: "Creekside Cabin",
+    meta: "Denver · 4 guests",
+    status: "Draft pending",
+  },
+  {
+    id: "room-3",
+    title: "Lookout Loft",
+    meta: "Nashville · 2 guests",
+    status: "Inactive",
+  },
 ] as const;
 
-const ITEM_VIEW_TABS = [
-  { value: "Tab 1", label: "Tab 1" },
-  { value: "Tab 2", label: "Tab 2" },
-  { value: "Tab 3", label: "Tab 3" },
-] as const;
-
-const ITEM_VIEW_DETAILS: Record<string, ItemViewListItem[]> = {
-  "Item 1": [
-    {
-      id: "ben-1",
-      title: "Headline",
-      subtitle: "Body Text",
-      meta: "meta item",
-    },
-    {
-      id: "ben-2",
-      title: "Headline",
-      subtitle: "Body Text",
-      meta: "meta item",
-    },
-    {
-      id: "ben-3",
-      title: "Headline",
-      subtitle: "Body Text",
-      meta: "meta item",
-    },
-    {
-      id: "ben-4",
-      title: "Headline",
-      subtitle: "Body Text",
-      meta: "meta item",
-    },
-  ],
-  "Item 2": [
-    {
-      id: "ben-k1",
-      title: "Headline",
-      subtitle: "Body Text",
-      meta: "meta item",
-    },
-    {
-      id: "ben-k2",
-      title: "Headline",
-      subtitle: "Body Text",
-      meta: "meta item",
-    },
-  ],
-  "Item 3": [
-    {
-      id: "ben-t1",
-      title: "Headline",
-      subtitle: "Body Text",
-      meta: "meta item",
-    },
-  ],
-  "Item 4": [],
+const ROLE_LABELS: Record<string, string> = {
+  admin: "Admin",
+  editor: "Editor",
+  viewer: "Viewer",
 };
 
 const SAMPLE_HOTSPOT_AMENITIES: readonly string[] = [
@@ -258,34 +223,82 @@ const SAMPLE_HOTSPOT_PHOTOS: HotspotPhotoItem[] = [
 
 const REGISTRY_ROWS = [
   [
-    "page-layout-nav",
-    "PageLayoutNav",
-    "Top-level menu page layout: single | breadcrumb trail (2–3+ levels), full-size heading & description, opt-in tabs/search/filters/Cards-List/primary action",
-    "--ap-font-eyebrow, --ap-font-headline, --ap-font-body, --ap-font-button",
+    "page-shell",
+    "PageShell",
+    "Layer 1 app shell: collapsible sidebar navigation, tenant switcher, top-right location scope switcher, user avatar, and AdminPropertyProvider context",
+    "--sidebar, --sidebar-foreground, --sidebar-accent, --border, --background",
   ],
   [
-    "item-layout-nav",
-    "ItemLayoutNav",
-    "Item / nested-collection layout: NO breadcrumbs, reduced heading & description, opt-in inline Active toggle (distinct from Published), tabs with optional borderless Dropdown Upper (centers Active toggle when both are enabled), search/Dropdown Lower/Cards-List/primary action",
-    "--ap-font-headline, --ap-font-body, --ap-font-label, --ap-font-button",
+    "page-layout",
+    "PageLayout",
+    "Layer 2 page layout: | breadcrumb trail, headline & description, mutually exclusive directoryMode (built-in tabs, search, filters, Cards/List toggle, primary action, and grid/list container) vs. component slot",
+    "--ap-font-eyebrow, --ap-font-headline, --ap-font-body, --ap-font-button, --border",
   ],
   [
-    "item-view-layout",
-    "ItemViewLayout",
-    "Master-detail item view layout (e.g. room menu item): Col 1 25% (260px floor) pinned rail with [00] count, + New Item, search & mobile dropdown collapse; Col 2 starts with ItemLayoutNav (heading + Active toggle only) above the form slot",
-    "--ap-control-height, --ap-card-radius, --ap-card-padding, --ap-card-padding-compact, --ap-form-column-gap, --border, --primary, --secondary",
+    "item-layout",
+    "ItemLayout",
+    "Layer 3 item view layout: h2 subheadline + InfoTooltip, optional tabs, item switcher DropdownMenu with New item action, and adaptive Active switch (Row 2 with dropdown, Row 1 without)",
+    "--ap-font-headline, --ap-font-body, --ap-font-label, --border, --primary",
+  ],
+  [
+    "section-item-frame",
+    "SectionItemFrame",
+    "Thin ItemLayout wrapper for single-screen domain panels with tabs, dropdown, and active toggle disabled",
+    "--ap-font-headline, --border",
+  ],
+  [
+    "home-layout",
+    "HomeLayout",
+    "Landing page layout with greeting hero, 2x2 primary domain cards, and optional secondary workspace directory",
+    "--card, --border, --foreground, --muted-foreground",
+  ],
+  [
+    "item-copy-asset-editor",
+    "ItemCopyAssetEditor",
+    "Flexible two-column copy and icon asset editor with toggles for icon, headline, subheadline, body, and global scope plus character limits and save/reset feedback",
+    "--card, --border, --primary, --muted-foreground, --ap-font-subheading",
   ],
   [
     "attached-items-layout",
     "AttachedItemsLayout",
-    "Reusable assignment layout mirroring the blueprint Room assignments tab: sortable tile grid (drag-and-drop and arrow controls) with remove action, searchable Available items list below to attach additional items, optional rules aside, and footer action bar slot",
+    "Reusable assignment layout: sortable tile grid (drag-and-drop and arrow controls) with remove action, searchable Available items list, optional rules aside, and footer action bar slot",
     "--ap-card-radius, --border, --card, --muted, --primary, --accent",
   ],
   [
     "photo-hotspot-tagging-layout",
     "PhotoHotspotTaggingLayout",
-    "Blueprint photo hotspot tagging layout (Gallery, Edit photo, Add/Edit hotspot): dashed image surface with circular numbered pins, alt text input, hotspot rows with Edit/Remove, and click or arrow-key coordinate placement",
+    "Photo hotspot tagging layout (Gallery, Edit photo, Add/Edit hotspot): image surface with circular numbered pins, alt text input, hotspot rows, and click or arrow-key coordinate placement",
     "--border, --muted, --card, --primary, --destructive, --ring",
+  ],
+  [
+    "smart-image",
+    "SmartImage",
+    "Responsive image component with automatic srcSet transforms, safe URL validation, and failover across remote media URLs",
+    "--muted, --radius",
+  ],
+  [
+    "registry-icon",
+    "RegistryIcon",
+    "Monochrome D1 SVG icon renderer using CSS mask-image + currentColor so icons adapt cleanly in light and dark mode",
+    "--foreground, --primary, --muted-foreground",
+  ],
+  [
+    "media-asset-picker",
+    "MediaAssetPicker",
+    "Catalog dialog picker and uploader for attaching existing or new media assets across editorial editors",
+    "--card, --border, --popover, --primary",
+  ],
+  [
+    "property-selector",
+    "PropertySelector",
+    "Location-scope dropdown selector linked to the active admin property context",
+    "--input, --popover, --border",
+  ],
+  [
+    "bottom-action-bar",
+    "BottomActionBar",
+    "Sticky workflow footer bar displaying dirty/saved status with Discard, Save Draft, and Publish controls",
+    "--background, --border, --primary, --secondary",
   ],
   [
     "actions-button-group",
@@ -307,38 +320,38 @@ const REGISTRY_ROWS = [
   ],
   [
     "number-stepper",
-    "NumberStepper (Input + Button)",
-    "Shared composite; circular increment/decrement; leading zeros; independent hover",
+    "NumberStepper",
+    "Shared composite (`components/ui/number-stepper.tsx`); circular increment/decrement with leading zeros",
     "--primary, --border, --ap-font-number",
   ],
   [
     "button-group",
     "ButtonGroup + ButtonGroupItem",
-    "Connected single or multi-select segmented group; shared single borders; Photo/Card layout, Repeat on",
+    "Connected single or multi-select segmented group; shared single borders; view toggles and day schedules",
     "--primary, --border, --ap-font-button",
   ],
   [
     "multi-property-select",
     "MultiPropertySelect",
-    "Global switch + connected multi-select ButtonGroup that automatically reverts to a multi-select dropdown on width overflow or >10 properties (with top search filter)",
+    "Global switch + connected multi-select ButtonGroup that automatically reverts to a searchable multi-select dropdown on overflow or >10 properties",
     "--primary, --border, --popover, --ap-button-radius, --ap-control-height",
   ],
   [
     "icon-upload-editor",
     "IconAssetField + IconAssetPreview",
-    "Label + InfoTooltip above a square icon preview, paired beside Upload, Select existing, and Remove icon buttons (vertical or horizontal)",
+    "Label + InfoTooltip above a square icon preview, paired beside Upload, Select existing, and Remove icon buttons",
     "--border, --muted, --card, --primary, --ap-button-radius",
   ],
   [
     "photo-upload-editor",
     "PhotoAssetField + PhotoAssetPreview",
-    "Label (+ optional InfoTooltip) above a dashed rectangular photo preview, with a single bottom row ([Upload] [Choose Existing] [Remove]) that progressively collapses Remove → Trash icon, Choose Existing → Folder icon, and Upload → Upload icon as width shrinks",
+    "Label + optional InfoTooltip above a photo preview with a responsive action bar that progressively collapses to icons as width shrinks",
     "--border, --muted, --card, --primary, --ap-button-radius",
   ],
   [
     "button",
     "Button",
-    "default, secondary, outline (no fill), ghost, destructive, link (no underline); small, medium, large; icon sizes; states (default, active, disabled, loading)",
+    "default, secondary, outline, ghost, destructive, link; sm, default, lg, icon sizes; default, disabled, and loading states",
     "--primary, --primary-foreground, --secondary, --radius",
   ],
   [
@@ -348,27 +361,45 @@ const REGISTRY_ROWS = [
     "--card, --card-foreground, --border, --radius",
   ],
   [
+    "breadcrumb",
+    "Breadcrumb",
+    "BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator",
+    "--ap-font-eyebrow, --muted-foreground, --foreground",
+  ],
+  [
+    "dropdown-menu",
+    "DropdownMenu",
+    "Base UI menu primitive; wrap DropdownMenuLabel and items inside DropdownMenuGroup",
+    "--popover, --popover-foreground, --accent, --border",
+  ],
+  [
     "input",
     "Input",
-    "text, email, password, search; disabled; invalid",
+    "text, email, password, search, url, number; disabled and invalid states",
     "--input, --ring, --radius",
   ],
   [
-    "calendar",
-    "Calendar",
-    "Single date selection; month navigation; keyboard navigation",
-    "--accent, --primary, --radius",
+    "textarea",
+    "Textarea",
+    "Multi-line text entry with accessible labeling and focus ring",
+    "--input, --ring, --radius",
   ],
   [
-    "date-picker",
-    "Popover + Calendar + Button",
-    "Date selection; min/max; clear; accessible trigger",
-    "--input, --popover, --radius",
+    "hex-color-field",
+    "HexColorField",
+    "Validated uppercase #RRGGBB color input with live swatch preview and error reporting",
+    "--input, --ring, --destructive, --radius",
   ],
   [
     "select",
     "Select",
-    "SelectTrigger, SelectValue, SelectContent, SelectItem",
+    "SelectTrigger, SelectValue (pass explicit readable label child), SelectContent, SelectItem",
+    "--input, --popover, --popover-foreground, --radius",
+  ],
+  [
+    "human-select",
+    "HumanSelect",
+    "Accessible select enforcing human-readable primary labels while preserving raw ID values",
     "--input, --popover, --popover-foreground, --radius",
   ],
   [
@@ -376,12 +407,6 @@ const REGISTRY_ROWS = [
     "Tabs",
     "TabsList, TabsTrigger, TabsContent; underline active treatment",
     "--primary, --muted-foreground, typography tokens",
-  ],
-  [
-    "toggle-group",
-    "ToggleGroup",
-    "single selection; Cards/List; Active/Inactive",
-    "--accent, --accent-foreground, --radius",
   ],
   [
     "switch",
@@ -397,14 +422,14 @@ const REGISTRY_ROWS = [
   ],
   [
     "tooltip",
-    "Tooltip",
-    "TooltipProvider, TooltipTrigger, TooltipContent",
+    "Tooltip + InfoTooltip",
+    "TooltipProvider, TooltipTrigger, TooltipContent, InfoTooltip",
     "--popover, --popover-foreground, --radius",
   ],
   [
     "dialog",
     "Dialog",
-    "DialogTrigger, DialogContent, DialogHeader, DialogFooter",
+    "DialogTrigger, DialogContent, DialogHeader, DialogDescription, DialogFooter",
     "--overlay, --background, --radius",
   ],
   [
@@ -420,28 +445,16 @@ const REGISTRY_ROWS = [
     "--primary, --secondary, --muted",
   ],
   [
-    "sidebar",
-    "Sidebar",
-    "Provider, Inset, Header, Content, Group, Menu, Footer",
-    "--sidebar, --sidebar-foreground, --sidebar-accent, --radius",
-  ],
-  [
-    "table",
-    "Table",
-    "TableHeader, TableBody, TableRow, TableHead, TableCell",
-    "--border, typography and spacing tokens",
-  ],
-  [
     "label",
     "Label",
-    "associated form control; required and description states",
+    "Associated form control label with required and muted description states",
     "typography and --foreground",
   ],
   [
-    "skeleton",
-    "Skeleton",
-    "loading placeholders for cards, rows and forms",
-    "--muted, --radius",
+    "panel-states",
+    "LoadingPanel, EmptyPanel, ErrorPanel",
+    "Standard async feedback states for loading, empty results, and retryable errors",
+    "--card, --border, --destructive, --muted-foreground",
   ],
 ] as const;
 
@@ -529,39 +542,22 @@ export function ThemeLayout({
   >("full");
   const [demoPhotoStep, setDemoPhotoStep] =
     useState<PhotoAssetReductionStep>(0);
-  const [itemNavTab, setItemNavTab] = useState("tab1");
   const [itemNavSearch, setItemNavSearch] = useState("");
   const [itemNavFilter1, setItemNavFilter1] = useState("all");
   const [itemNavFilter2, setItemNavFilter2] = useState("all");
-  const [itemNavUpperFilter, setItemNavUpperFilter] = useState("all");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
   const [pageNavOpts, setPageNavOpts] = useState({
+    directoryMode: true,
     tabs: true,
     search: true,
     filters: true,
     viewToggle: true,
     primaryAction: true,
   });
-  const [itemNavOpts, setItemNavOpts] = useState({
-    activeToggle: true,
-    tabs: true,
-    upperDropdown: true,
-    search: true,
-    filters: true,
-    viewToggle: true,
-    primaryAction: true,
-  });
-  const [itemDemoActive, setItemDemoActive] = useState(true);
   const [roomActive, setRoomActive] = useState(false);
   const [roomTab, setRoomTab] = useState("details");
   const [locationActive, setLocationActive] = useState(true);
   const [locationTab, setLocationTab] = useState("overview");
-  const [listItem] = useState("Item 1");
-  const [itemSearch, setitemSearch] = useState("");
-  const [detailByItem, setdetailByItem] =
-    useState<Record<string, ItemViewListItem[]>>(ITEM_VIEW_DETAILS);
-  const [selectedItemId, setselectedItemId] = useState<string | null>("ben-1");
-  const [activeByItem, setActiveByItem] = useState<Record<string, boolean>>({});
   const [attachedItems, setAttachedItems] = useState<AttachedItem[]>(
     SAMPLE_ATTACHED_ITEMS,
   );
@@ -589,25 +585,6 @@ export function ThemeLayout({
   const activePreset =
     ACTION_ROW_PRESETS.find((preset) => preset.key === actionPresetKey) ??
     ACTION_ROW_PRESETS[0];
-
-  const currentListItems = detailByItem[listItem] ?? [];
-
-  function handleNewItem() {
-    const nextCount = currentListItems.length + 1;
-    const created: ItemViewListItem = {
-      id: `ben-${Date.now()}`,
-      title: `New Item ${nextCount}`,
-      subtitle: "Draft guest perk awaiting configuration",
-      meta: "Draft",
-    };
-    setdetailByItem((prev) => ({
-      ...prev,
-      [listItem]: [created, ...(prev[listItem] ?? [])],
-    }));
-    setitemSearch("");
-    setselectedItemId(created.id);
-    setActionNotice(`Created ${created.title}`);
-  }
 
   const allDaysSelected = repeatDays.length === WEEK_DAYS.length;
 
@@ -907,7 +884,9 @@ export function ThemeLayout({
   }}
 >
   <SelectTrigger id="lib-role">
-    <SelectValue placeholder="Select role" />
+    <SelectValue placeholder="Select role">
+      {ROLE_LABELS[sampleRole] ?? "Select role"}
+    </SelectValue>
   </SelectTrigger>
 
   <SelectContent>
@@ -1291,66 +1270,9 @@ export function ThemeLayout({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-1.5">
-              <CardTitle>Item Layout Nav</CardTitle>
-              <InfoTooltip
-                label="Item Layout Nav"
-                content="Shared ItemLayoutNav component: no breadcrumbs, reduced heading, description moved into hover tooltip beside heading, optional inline Active toggle (distinct from Published), underline tabs, and unlabeled toolbar row."
-              />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-md border border-border/60 p-5">
-              <ItemLayoutNav
-                title="Item Heading"
-                description="Reduced-scale item description. No breadcrumbs here — the parent PageLayoutNav owns the breadcrumb trail."
-                showActiveToggle
-                isActive={itemDemoActive}
-                onActiveChange={setItemDemoActive}
-                activeLabel="Active"
-                tabs={[
-                  { value: "tab1", label: "Tab 1" },
-                  { value: "tab2", label: "Tab 2" },
-                ]}
-                activeTab={itemNavTab}
-                onTabChange={setItemNavTab}
-                searchValue={itemNavSearch}
-                onSearchChange={setItemNavSearch}
-                searchPlaceholder="Search items..."
-                filters={[
-                  {
-                    id: "item-nav-filter-1",
-                    ariaLabel: "Filter 1",
-                    value: itemNavFilter1,
-                    onChange: setItemNavFilter1,
-                    options: [
-                      { value: "all", label: "Dropdown 1" },
-                      { value: "opt-a", label: "Option A" },
-                      { value: "opt-b", label: "Option B" },
-                    ],
-                  },
-                  {
-                    id: "item-nav-filter-2",
-                    ariaLabel: "Filter 2",
-                    value: itemNavFilter2,
-                    onChange: setItemNavFilter2,
-                    options: [
-                      { value: "all", label: "Dropdown 2" },
-                      { value: "opt-a", label: "Option A" },
-                      { value: "opt-b", label: "Option B" },
-                    ],
-                  },
-                ]}
-                viewMode={viewMode}
-                onViewModeChange={setViewMode}
-                primaryActionLabel="New Item"
-                onPrimaryAction={() => setActionNotice("New Item clicked")}
-              />
-            </div>
-          </CardContent>
-        </Card>
+        <ItemCopyAssetEditorShowcase />
+
+        <AdditionalGlobalsShowcase />
 
         <Card>
           <CardHeader>
@@ -1579,14 +1501,17 @@ export function ThemeLayout({
 
       {/* Tab 2: Layouts */}
       <TabsContent value="layouts" className="grid gap-6">
-        {/* 1. Page Layout / Nav */}
+        {/* 1. PageShell (Layer 1 App Shell) */}
+        <PageShellShowcase />
+
+        {/* 2. PageLayout (Layer 2 Page Frame) */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-1.5">
-              <CardTitle>Page Layout / Nav</CardTitle>
+              <CardTitle>PageLayout</CardTitle>
               <InfoTooltip
-                label="Page Layout / Nav"
-                content="PageLayoutNav · Use only on the first/top page of a menu collection. Owns the single | breadcrumb trail (2–3+ levels) plus optional tabs, search, filters, Cards/List toggle, and primary action."
+                label="PageLayout"
+                content="Layer 2 page layout (`components/layouts/PageLayout.tsx`). Owns the | breadcrumb trail, headline, and description. Toggle directoryMode to switch between the built-in directory grid/list view and the component slot mode."
               />
             </div>
           </CardHeader>
@@ -1594,6 +1519,7 @@ export function ThemeLayout({
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border border-border/60 bg-card/40 px-4 py-3 text-xs">
               {(
                 [
+                  ["directoryMode", "Directory mode"],
                   ["tabs", "Tabs"],
                   ["search", "Search bar"],
                   ["filters", "Dropdown filters"],
@@ -1610,7 +1536,7 @@ export function ThemeLayout({
                     onCheckedChange={(checked) =>
                       setPageNavOpts((prev) => ({ ...prev, [key]: checked }))
                     }
-                    aria-label={`Page layout: ${label}`}
+                    aria-label={`PageLayout: ${label}`}
                   />
                   <span>{label}</span>
                 </label>
@@ -1622,6 +1548,7 @@ export function ThemeLayout({
                 breadcrumb={[{ label: "Stay" }, { label: "Rooms" }]}
                 title="Rooms"
                 description="Room inventory, visual galleries, max occupancy, bed configs, and room type specifications."
+                directoryMode={pageNavOpts.directoryMode}
                 showTabs={pageNavOpts.tabs}
                 tabs={[
                   { value: "all", label: "All Rooms" },
@@ -1661,157 +1588,52 @@ export function ThemeLayout({
                 showPrimaryAction={pageNavOpts.primaryAction}
                 primaryActionLabel="New Room"
                 onPrimaryAction={() => setActionNotice("New Room clicked")}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* 2. Item Layout Nav */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-1.5">
-              <CardTitle>Item Layout Nav</CardTitle>
-              <InfoTooltip
-                label="Item Layout Nav"
-                content="ItemLayoutNav · Used for an item or nested item-collection inside a menu. Never renders breadcrumbs, uses reduced heading size with tooltip description beside the heading, and includes an optional inline Active toggle (distinct from Published)."
-              />
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border border-border/60 bg-card/40 px-4 py-3 text-xs">
-              {(
-                [
-                  ["activeToggle", "Active toggle"],
-                  ["tabs", "Tabs"],
-                  ["upperDropdown", "Dropdown Upper"],
-                  ["search", "Search bar"],
-                  ["filters", "Dropdown Lower"],
-                  ["viewToggle", "Cards / List"],
-                  ["primaryAction", "New item"],
-                ] as const
-              ).map(([key, label]) => (
-                <label
-                  key={key}
-                  className="inline-flex cursor-pointer items-center gap-2 font-medium text-foreground"
-                >
-                  <Switch
-                    checked={itemNavOpts[key]}
-                    onCheckedChange={(checked) =>
-                      setItemNavOpts((prev) => ({ ...prev, [key]: checked }))
-                    }
-                    aria-label={`Item layout: ${label}`}
-                  />
-                  <span>{label}</span>
-                </label>
-              ))}
-            </div>
-
-            <div className="rounded-md border border-border/60 p-5">
-              <ItemLayoutNav
-                title="Alpine Bathing Suite"
-                description="Manage room types, accommodation details, photography and selling points. Give guests the information they need to find the right space and book with confidence."
-                showActiveToggle={itemNavOpts.activeToggle}
-                isActive={itemDemoActive}
-                onActiveChange={setItemDemoActive}
-                activeLabel="Active"
-                showTabs={itemNavOpts.tabs}
-                tabs={[
-                  { value: "details", label: "Details" },
-                  { value: "photos", label: "Photos (7)" },
-                  { value: "amenities", label: "Amenities (14)" },
-                ]}
-                showUpperDropdown={itemNavOpts.upperDropdown}
-                upperDropdown={{
-                  id: "item-nav-upper-dropdown",
-                  ariaLabel: "Dropdown Upper",
-                  value: itemNavUpperFilter,
-                  onChange: setItemNavUpperFilter,
-                  options: [
-                    { value: "all", label: "All categories" },
-                    { value: "featured", label: "Featured" },
-                    { value: "standard", label: "Standard" },
-                  ],
-                }}
-                showSearch={itemNavOpts.search}
-                searchValue={itemNavSearch}
-                onSearchChange={setItemNavSearch}
-                searchPlaceholder="Search nested items..."
-                showFilters={itemNavOpts.filters}
-                filters={[
-                  {
-                    id: "item-nav-filter-a",
-                    ariaLabel: "Status filter",
-                    value: itemNavFilter1,
-                    onChange: setItemNavFilter1,
-                    options: [
-                      { value: "all", label: "All statuses" },
-                      { value: "active", label: "Active" },
-                      { value: "inactive", label: "Inactive" },
-                    ],
-                  },
-                ]}
-                showViewToggle={itemNavOpts.viewToggle}
-                viewMode={viewMode}
-                onViewModeChange={setViewMode}
-                showPrimaryAction={itemNavOpts.primaryAction}
-                primaryActionLabel="New Item"
-                onPrimaryAction={() =>
-                  setActionNotice("New nested item clicked")
+                items={
+                  pageNavOpts.directoryMode
+                    ? SAMPLE_DIRECTORY_ITEMS.filter((item) =>
+                        item.title
+                          .toLowerCase()
+                          .includes(itemNavSearch.trim().toLowerCase()),
+                      )
+                    : undefined
                 }
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* 3. Item View Layout (Item List) */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-1.5">
-              <CardTitle>Item View Layout</CardTitle>
-              <InfoTooltip
-                label="Item View Layout"
-                content="ItemViewLayout · Reusable master-detail layout (e.g. room menu item). Column 1 keeps the selectable item list on the left (25% width, 260px floor, dropdown on mobile); Column 2 starts with ItemLayoutNav on top (heading and Active toggle only) above the form slot."
-              />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-md border border-border/60 p-5">
-              <ItemViewLayout
-                itemLabel="Item List"
-                newItemLabel="New Item"
-                onNewItem={handleNewItem}
-                items={currentListItems}
-                selectedItemId={selectedItemId}
-                onSelectItem={setselectedItemId}
-                searchQuery={itemSearch}
-                onSearchChange={setitemSearch}
-                searchPlaceholder="Filter items..."
-                showItemHeader
-                showActiveToggle
-                isItemActive={
-                  selectedItemId ? (activeByItem[selectedItemId] ?? true) : true
-                }
-                onItemActiveChange={(checked, item) => {
-                  setActiveByItem((prev) => ({ ...prev, [item.id]: checked }));
-                  setActionNotice(
-                    `${item.title}: ${checked ? "Active" : "Inactive"}`,
-                  );
-                }}
-                renderForm={({ selectedItem }) => (
-                  <div
-                    data-slot="item-view-empty-form-slot"
-                    className="flex flex-1 flex-col items-center justify-center gap-1.5 rounded-(--ap-input-radius,var(--radius)) border border-dashed border-border p-8 text-center"
-                  >
+                keyExtractor={(item) => item.id}
+                gridClassName="grid-cols-1 sm:grid-cols-3"
+                renderCard={(item) => (
+                  <Card className="p-4">
                     <p className="text-sm font-medium text-foreground">
-                      Form component slot
-                      {selectedItem ? ` — ${selectedItem.title}` : ""}
+                      {item.title}
                     </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {item.meta} · {item.status}
+                    </p>
+                  </Card>
+                )}
+                renderListItem={(item) => (
+                  <div className="flex items-center justify-between px-4 py-3 text-sm">
+                    <span className="font-medium text-foreground">
+                      {item.title}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {item.meta} · {item.status}
+                    </span>
                   </div>
                 )}
-              />
+              >
+                <div className="flex min-h-28 items-center justify-center rounded-md border border-dashed border-border p-6 text-xs text-muted-foreground">
+                  Component slot mode (`directoryMode={"{false}"}`) — mount
+                  ItemLayout or a utility panel here.
+                </div>
+              </PageLayout>
             </div>
           </CardContent>
         </Card>
+
+        {/* 3. ItemLayout (Layer 3 Item View) */}
+        <ItemLayoutShowcase />
+
+        {/* 3b. SectionItemFrame */}
+        <SectionItemFrameShowcase />
 
         {/* 4. Attached Items Layout (Assignments View) */}
         <Card>
@@ -2124,12 +1946,12 @@ export function ThemeLayout({
               <CardTitle>Example: Rooms → Alpine Bathing Suite</CardTitle>
               <InfoTooltip
                 label="Example: Rooms → Alpine Bathing Suite"
-                content="Upper PageLayoutNav owns the 3-level breadcrumb (Stay | Rooms | Alpine Bathing Suite). Lower ItemLayoutNav omits breadcrumbs, moves the description into a tooltip beside the heading, places the Active toggle inline on the right (stacks on mobile), and renders clean underline tabs."
+                content="Upper PageLayout (directoryMode={false}) owns the 3-level breadcrumb (Stay | Rooms | Alpine Bathing Suite). Lower ItemLayout renders the h2 title with tooltip, Active toggle, tabs, and optional item switcher dropdown."
               />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col gap-6 rounded-md border border-border/60 p-5">
+            <div className="rounded-md border border-border/60 p-5">
               <PageLayout
                 breadcrumb={[
                   { label: "Stay" },
@@ -2138,21 +1960,16 @@ export function ThemeLayout({
                 ]}
                 title="Rooms"
                 description="Room inventory, visual galleries, max occupancy, bed configs, and room type specifications."
-                showTabs={false}
-                showSearch={false}
-                showFilters={false}
-                showViewToggle={false}
-                showPrimaryAction={false}
-              />
-
-              <div className="border-t border-border/40 pt-5">
-                <ItemLayoutNav
+                directoryMode={false}
+              >
+                <ItemLayout
                   title="Alpine Bathing Suite"
-                  description="Configure room content, inventory, amenities and guest-facing behavior."
+                  tooltip="Configure room content, inventory, amenities and guest-facing behavior."
                   showActiveToggle
-                  isActive={roomActive}
-                  onActiveChange={setRoomActive}
+                  isItemActive={roomActive}
+                  onItemActiveChange={setRoomActive}
                   activeLabel="Active"
+                  showDropdown={false}
                   tabs={[
                     { value: "details", label: "Details" },
                     { value: "photos", label: "Photos (7)" },
@@ -2163,29 +1980,29 @@ export function ThemeLayout({
                   ]}
                   activeTab={roomTab}
                   onTabChange={setRoomTab}
-                  showSearch={false}
-                  showFilters={false}
-                  showViewToggle={false}
-                  showPrimaryAction={false}
-                />
-              </div>
+                >
+                  <div className="flex min-h-20 items-center justify-center rounded-md border border-dashed border-border p-4 text-xs text-muted-foreground">
+                    Active tab: {roomTab}
+                  </div>
+                </ItemLayout>
+              </PageLayout>
             </div>
           </CardContent>
         </Card>
 
-        {/* 5. Canonical Nested Example B: Locations | Catskills */}
+        {/* 5b. Canonical Nested Example B: Locations | Catskills */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-1.5">
               <CardTitle>Example: Locations → Catskills</CardTitle>
               <InfoTooltip
                 label="Example: Locations → Catskills"
-                content="Canonical fix for Locations detail pages: top PageLayoutNav owns the Locations heading and Locations | Catskills breadcrumb; ItemLayoutNav renders Catskills without duplicate breadcrumbs; footer uses the shared ActionsRowButtonGroup instead of a custom bottom bar."
+                content="Canonical Locations detail page: PageLayout owns the heading and breadcrumb; ItemLayout renders Catskills with its tabs and Active toggle; footer uses ActionsRowButtonGroup."
               />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col gap-6 rounded-md border border-border/60 p-5">
+            <div className="flex flex-col gap-5 rounded-md border border-border/60 p-5">
               <PageLayout
                 breadcrumb={[
                   { label: "Locations", href: "/properties" },
@@ -2193,21 +2010,16 @@ export function ThemeLayout({
                 ]}
                 title="Locations"
                 description="Manage property identities, contact details, booking settings, and regional policies."
-                showTabs={false}
-                showSearch={false}
-                showFilters={false}
-                showViewToggle={false}
-                showPrimaryAction={false}
-              />
-
-              <div className="border-t border-border/40 pt-5">
-                <ItemLayoutNav
+                directoryMode={false}
+              >
+                <ItemLayout
                   title="Catskills"
-                  description="Manage the identity and configuration of this property."
+                  tooltip="Manage the identity and configuration of this property."
                   showActiveToggle
-                  isActive={locationActive}
-                  onActiveChange={setLocationActive}
+                  isItemActive={locationActive}
+                  onItemActiveChange={setLocationActive}
                   activeLabel="Active"
+                  showDropdown={false}
                   tabs={[
                     { value: "overview", label: "Overview" },
                     { value: "contact", label: "Contact & Address" },
@@ -2217,12 +2029,12 @@ export function ThemeLayout({
                   ]}
                   activeTab={locationTab}
                   onTabChange={setLocationTab}
-                  showSearch={false}
-                  showFilters={false}
-                  showViewToggle={false}
-                  showPrimaryAction={false}
-                />
-              </div>
+                >
+                  <div className="flex min-h-20 items-center justify-center rounded-md border border-dashed border-border p-4 text-xs text-muted-foreground">
+                    Active tab: {locationTab}
+                  </div>
+                </ItemLayout>
+              </PageLayout>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/40 pt-4">
                 <StatusBadge label="Published" />

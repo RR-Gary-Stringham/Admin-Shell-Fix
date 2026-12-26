@@ -25,6 +25,7 @@ export function WordsmithSection({
       api={api}
       pageMeta={pageMeta}
       initialItemId={initialItemId}
+      expectedLocationId={locationId ?? null}
     />
   );
 }

@@ -3,6 +3,8 @@ import type { SectionPageMeta } from "@components/layouts/section-layout-types";
 import { BenefitsPanel } from "@components/pages/details/BenefitPanel";
 import { HighlightPanel } from "@components/pages/details/HighlightPanel";
 import { PropertyEditor } from "@components/pages/details/PropertyEditor";
+import { IconLibrarySection } from "@components/pages/content/IconLibrarySection";
+import { MediaLibrarySection } from "@components/pages/content/MediaLibrarySection";
 import { WordsmithSection } from "@components/pages/content/WordsmithSection";
 import { RoomTypeEditor } from "@components/pages/rooms/RoomTypeEditor";
 import { getAdminPageBySlug } from "@lib/navigation";
@@ -24,6 +26,8 @@ const ITEM_DETAIL_SECTIONS = new Set([
   "rooms",
   "amenities",
   "wordsmith",
+  "icons",
+  "media",
 ]);
 
 interface SectionItemPageProps {
@@ -142,6 +146,17 @@ export default async function SectionItemPage({
     case "wordsmith":
       return (
         <WordsmithSection pageMeta={pageMeta} initialItemId={decodedItemId} />
+      );
+    case "icons":
+      return (
+        <IconLibrarySection pageMeta={pageMeta} initialItemId={decodedItemId} />
+      );
+    case "media":
+      return (
+        <MediaLibrarySection
+          pageMeta={pageMeta}
+          initialItemId={decodedItemId}
+        />
       );
     default:
       notFound();

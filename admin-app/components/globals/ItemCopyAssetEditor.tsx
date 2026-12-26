@@ -5,6 +5,7 @@ import { Button } from "@components/ui/button";
 import { Card } from "@components/ui/card";
 import { Input } from "@components/ui/input";
 import { Label } from "@components/ui/label";
+import { Switch } from "@components/ui/switch";
 import { Textarea } from "@components/ui/textarea";
 import { InfoTooltip } from "@components/ui/tooltip";
 import type { ImageConfig } from "@lib/image-config";
@@ -24,19 +25,36 @@ export interface ItemCopyAssetEditorProps {
   showSubheadline?: boolean;
   showBody?: boolean;
 
-  /** Context labels rendered in the live preview card on the left column. */
-  previewLabel?: string | null;
-  previewFooter?: string | null;
+  /** Heading and body description rendered in the left column text block. */
+  previewHeading?: string | null;
+  previewDescription?: string | null;
   emptyPreviewHeadline?: string;
-  emptyPreviewSubheadline?: string;
   emptyPreviewBody?: string;
+
+  /** Optional resolved effective values displayed separately from override-only inputs. */
+  headlinePreview?: string | null;
+  headlineSource?: string | null;
+  headlineDisabled?: boolean;
+  headlineNote?: string | null;
+
+  subheadlinePreview?: string | null;
+  subheadlineSource?: string | null;
+  subheadlineDisabled?: boolean;
+  subheadlineNote?: string | null;
+
+  bodyPreview?: string | null;
+  bodySource?: string | null;
+  bodyDisabled?: boolean;
+  bodyNote?: string | null;
 
   /** Icon state and callbacks (reuses IconAssetField when showIcon is true). */
   iconId?: string | null;
   iconSrc?: string | null;
+  iconSource?: string | null;
   iconName?: string;
   iconLabel?: string;
   iconTooltip?: string;
+  iconDisabled?: boolean;
   onUploadIcon?: (config?: Readonly<ImageConfig>) => void;
   onSelectIcon?: () => void;
   onRemoveIcon?: () => void;
@@ -51,7 +69,7 @@ export interface ItemCopyAssetEditorProps {
   headlinePlaceholder?: string;
   headlineMaxLength?: number;
 
-  /** Optional Subheadline field state and metadata (Layout 2 in blueprint). */
+  /** Optional Subheadline field state and metadata. */
   subheadline?: string;
   onSubheadlineChange?: (value: string) => void;
   subheadlineLabel?: string;
@@ -70,6 +88,14 @@ export interface ItemCopyAssetEditorProps {
   bodyMaxLength?: number;
   bodySingleLine?: boolean;
   bodyRows?: number;
+
+  /** Optional Global toggle rendered on the left side of the bottom action bar. */
+  showGlobalToggle?: boolean;
+  isGlobal?: boolean;
+  onGlobalChange?: (checked: boolean) => void;
+  globalDisabled?: boolean;
+  globalLabel?: string;
+  globalTooltip?: string;
 
   /** Validation, status feedback, and footer action controls. */
   error?: string | null;
@@ -95,14 +121,41 @@ function formatCharCount(length: number, maxLength?: number): string {
   return `${length} ${length === 1 ? "Character" : "Characters"}`;
 }
 
+function formatSourceLabel(source?: string | null): string | null {
+  if (!source) return null;
+  const trimmed = source.trim().toLowerCase();
+  if (!trimmed) return null;
+  return `Source: ${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}`;
+}
+
+function resolvePreviewText(
+  explicitPreview: string | null | undefined,
+  inputValue: string,
+  placeholder: string,
+  fallback: string,
+): { text: string; isFallback: boolean } {
+  if (explicitPreview !== undefined) {
+    if (explicitPreview === null) {
+      return { text: fallback, isFallback: true };
+    }
+    if (explicitPreview === "") {
+      return { text: "(empty)", isFallback: true };
+    }
+    return { text: explicitPreview, isFallback: false };
+  }
+  if (inputValue.trim()) return { text: inputValue, isFallback: false };
+  if (placeholder.trim()) return { text: placeholder, isFallback: true };
+  return { text: fallback, isFallback: true };
+}
+
 /**
- * Flexible two-column copy + icon asset editor matching
- * `admin-app/docs/component_specs/ItemCopyAssetEditor.html`.
+ * Flexible two-column copy + icon asset editor aligned with
+ * `admin-app/docs/component_specs/ItemCopyAssetEditor.html` and
+ * `admin-app/docs/compoent_docs/ItemCopyAssetEdit - Wordsmith Menu.md`.
  *
- * Designed as a reusable single-item component so callers can mount it inside
- * `ItemLayout` for a single record or map it inside a list/card container.
- * Visibility of each region is controlled via `showIcon`, `showHeadline`,
- * `showSubheadline`, and `showBody`.
+ * Single-elevation card with clean whitespace and subtle hairline dividers.
+ * Field order is Headline -> Subheadline -> Body, with bottom action bar
+ * holding optional Global switch on the left and [Save] [Reset] on the right.
  */
 export function ItemCopyAssetEditor({
   showIcon = false,
@@ -110,17 +163,32 @@ export function ItemCopyAssetEditor({
   showSubheadline = false,
   showBody = true,
 
-  previewLabel,
-  previewFooter,
+  previewHeading,
+  previewDescription,
   emptyPreviewHeadline = "Headline",
-  emptyPreviewSubheadline = "Subheadline",
   emptyPreviewBody = "Body copy",
+
+  headlinePreview,
+  headlineSource,
+  headlineDisabled = false,
+  headlineNote,
+
+  subheadlineSource,
+  subheadlineDisabled = false,
+  subheadlineNote,
+
+  bodyPreview,
+  bodySource,
+  bodyDisabled = false,
+  bodyNote,
 
   iconId,
   iconSrc,
+  iconSource,
   iconName,
   iconLabel = "Icon asset",
   iconTooltip = "Upload an SVG or choose an existing icon from the registry.",
+  iconDisabled = false,
   onUploadIcon,
   onSelectIcon,
   onRemoveIcon,
@@ -152,6 +220,13 @@ export function ItemCopyAssetEditor({
   bodySingleLine = false,
   bodyRows = 4,
 
+  showGlobalToggle = false,
+  isGlobal = false,
+  onGlobalChange,
+  globalDisabled = false,
+  globalLabel = "Global",
+  globalTooltip,
+
   error,
   feedback,
   helperText,
@@ -169,20 +244,65 @@ export function ItemCopyAssetEditor({
   const headlineId = `${baseId}-headline`;
   const subheadlineId = `${baseId}-subheadline`;
   const bodyId = `${baseId}-body`;
+  const globalId = `${baseId}-global`;
 
   const hasRightFields = showHeadline || showSubheadline || showBody;
-  const hasLeftPreview = showHeadline || showSubheadline || showBody;
+  const hasLeftPreview =
+    Boolean(previewHeading?.trim()) ||
+    Boolean(previewDescription?.trim()) ||
+    showHeadline ||
+    showBody;
   const isBusy = disabled || saving;
   const isResetDisabled = isBusy || !(canReset ?? dirty);
   const isSaveDisabled = isBusy || !dirty || Boolean(error);
 
+  const resolvedHeadline = resolvePreviewText(
+    headlinePreview,
+    headline,
+    headlinePlaceholder,
+    emptyPreviewHeadline,
+  );
+  const resolvedBody = resolvePreviewText(
+    bodyPreview,
+    body,
+    bodyPlaceholder,
+    emptyPreviewBody,
+  );
+  const displayHeading =
+    previewHeading !== undefined ? previewHeading?.trim() || null : resolvedHeadline.text;
+  const displayHeadingIsFallback =
+    previewHeading !== undefined ? false : resolvedHeadline.isFallback;
+  const displayDescription =
+    previewDescription !== undefined
+      ? previewDescription?.trim() || null
+      : showBody
+        ? resolvedBody.text
+        : null;
+  const displayDescriptionIsFallback =
+    previewDescription !== undefined ? false : resolvedBody.isFallback;
+
+  const headlineMeta = [headlineNote, formatSourceLabel(headlineSource)]
+    .filter(Boolean)
+    .join(" · ");
+  const subheadlineMeta = [
+    subheadlineNote,
+    formatSourceLabel(subheadlineSource),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const bodyMeta = [bodyNote, formatSourceLabel(bodySource)]
+    .filter(Boolean)
+    .join(" · ");
+  const iconMeta = formatSourceLabel(iconSource);
+
+  const showFooterBar = Boolean(
+    onSave || onReset || showGlobalToggle || error || feedback || helperText,
+  );
+
   return (
     <Card
       data-slot="item-copy-asset-editor"
-      className={cn(
-        "p-(--ap-card-padding,1.25rem) sm:p-6",
-        className,
-      )}
+      className={cn("p-(--ap-card-padding,1.25rem) sm:p-6", className)}
     >
       <div
         className={cn(
@@ -192,59 +312,34 @@ export function ItemCopyAssetEditor({
             "lg:grid-cols-[minmax(260px,0.9fr)_minmax(0,1.4fr)]",
         )}
       >
-        {/* LEFT COLUMN: Live Preview + Optional IconAssetField */}
+        {/* LEFT COLUMN: Effective Preview + Optional IconAssetField */}
         {hasLeftPreview || showIcon ? (
           <div className="flex min-w-0 flex-col gap-6 lg:border-r lg:border-border/35 lg:pr-8">
             {hasLeftPreview ? (
               <div className="flex flex-col gap-2">
-                {previewLabel ? (
-                  <p className="font-(family-name:--ap-font-eyebrow) text-[11px] font-medium text-muted-foreground">
-                    {previewLabel}
-                  </p>
-                ) : null}
-
-                {showHeadline ? (
+                {displayHeading ? (
                   <h3
                     className={cn(
                       "wrap-break-words font-(family-name:--ap-font-headline) text-2xl font-semibold leading-snug tracking-tight",
-                      headline.trim()
-                        ? "text-foreground"
-                        : "text-muted-foreground/60",
+                      displayHeadingIsFallback
+                        ? "text-muted-foreground/70"
+                        : "text-foreground",
                     )}
                   >
-                    {headline.trim() || emptyPreviewHeadline}
+                    {displayHeading}
                   </h3>
                 ) : null}
 
-                {showSubheadline ? (
-                  <p
-                    className={cn(
-                      "wrap-break-words font-(family-name:--ap-font-subheading) text-sm font-medium leading-snug",
-                      subheadline.trim()
-                        ? "text-foreground/85"
-                        : "text-muted-foreground/60",
-                    )}
-                  >
-                    {subheadline.trim() || emptyPreviewSubheadline}
-                  </p>
-                ) : null}
-
-                {showBody ? (
+                {displayDescription ? (
                   <p
                     className={cn(
                       "wrap-break-words font-(family-name:--ap-font-body) text-sm leading-relaxed",
-                      body.trim()
-                        ? "text-muted-foreground"
-                        : "text-muted-foreground/55",
+                      displayDescriptionIsFallback
+                        ? "text-muted-foreground/65"
+                        : "text-muted-foreground",
                     )}
                   >
-                    {body.trim() || emptyPreviewBody}
-                  </p>
-                ) : null}
-
-                {previewFooter ? (
-                  <p className="pt-1 font-(family-name:--ap-font-label) text-[11px] text-muted-foreground">
-                    {previewFooter}
+                    {displayDescription}
                   </p>
                 ) : null}
               </div>
@@ -253,6 +348,7 @@ export function ItemCopyAssetEditor({
             {showIcon ? (
               <div
                 className={cn(
+                  "flex flex-col gap-2",
                   hasLeftPreview && "border-t border-border/30 pt-5",
                 )}
               >
@@ -261,16 +357,21 @@ export function ItemCopyAssetEditor({
                   tooltip={iconTooltip}
                   iconId={iconId}
                   src={iconSrc}
-                  name={iconName ?? (headline.trim() || iconLabel)}
+                  name={iconName ?? (resolvedHeadline.text || iconLabel)}
                   previewClassName="h-24 w-24"
                   actionsOrientation="vertical"
                   onUpload={onUploadIcon}
                   onSelectExisting={onSelectIcon}
                   onRemove={onRemoveIcon}
                   removeDisabled={iconRemoveDisabled}
-                  disabled={isBusy}
+                  disabled={isBusy || iconDisabled}
                   className="justify-start"
                 />
+                {iconMeta ? (
+                  <p className="font-(family-name:--ap-font-label) text-[10px] text-muted-foreground">
+                    {iconMeta}
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -280,6 +381,7 @@ export function ItemCopyAssetEditor({
         <div className="flex min-w-0 flex-col justify-between gap-5">
           {hasRightFields ? (
             <div className="flex flex-1 flex-col gap-5">
+              {/* Field 1: Headline */}
               {showHeadline ? (
                 <div className="flex flex-col gap-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -310,7 +412,7 @@ export function ItemCopyAssetEditor({
                       value={headline}
                       maxLength={headlineMaxLength}
                       placeholder={headlinePlaceholder}
-                      disabled={isBusy}
+                      disabled={isBusy || headlineDisabled}
                       className="h-10 bg-background/70 dark:bg-input/40"
                       onChange={(event) =>
                         onHeadlineChange?.(
@@ -318,21 +420,27 @@ export function ItemCopyAssetEditor({
                         )
                       }
                     />
-                    <span
-                      className={cn(
-                        "self-end font-(family-name:--ap-font-number) text-[10px] tabular-nums",
-                        typeof headlineMaxLength === "number" &&
-                          headline.length > headlineMaxLength
-                          ? "text-destructive"
-                          : "text-muted-foreground",
-                      )}
-                    >
-                      {formatCharCount(headline.length, headlineMaxLength)}
-                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[10px] text-muted-foreground">
+                        {headlineMeta}
+                      </span>
+                      <span
+                        className={cn(
+                          "ml-auto font-(family-name:--ap-font-number) text-[10px] tabular-nums",
+                          typeof headlineMaxLength === "number" &&
+                            headline.length > headlineMaxLength
+                            ? "text-destructive"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {formatCharCount(headline.length, headlineMaxLength)}
+                      </span>
+                    </div>
                   </div>
                 </div>
               ) : null}
 
+              {/* Field 2: Subheadline */}
               {showSubheadline ? (
                 <div className="flex flex-col gap-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -363,7 +471,7 @@ export function ItemCopyAssetEditor({
                       value={subheadline}
                       maxLength={subheadlineMaxLength}
                       placeholder={subheadlinePlaceholder}
-                      disabled={isBusy}
+                      disabled={isBusy || subheadlineDisabled}
                       className="h-10 bg-background/70 dark:bg-input/40"
                       onChange={(event) =>
                         onSubheadlineChange?.(
@@ -371,21 +479,30 @@ export function ItemCopyAssetEditor({
                         )
                       }
                     />
-                    <span
-                      className={cn(
-                        "self-end font-(family-name:--ap-font-number) text-[10px] tabular-nums",
-                        typeof subheadlineMaxLength === "number" &&
-                          subheadline.length > subheadlineMaxLength
-                          ? "text-destructive"
-                          : "text-muted-foreground",
-                      )}
-                    >
-                      {formatCharCount(subheadline.length, subheadlineMaxLength)}
-                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[10px] text-muted-foreground">
+                        {subheadlineMeta}
+                      </span>
+                      <span
+                        className={cn(
+                          "ml-auto font-(family-name:--ap-font-number) text-[10px] tabular-nums",
+                          typeof subheadlineMaxLength === "number" &&
+                            subheadline.length > subheadlineMaxLength
+                            ? "text-destructive"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {formatCharCount(
+                          subheadline.length,
+                          subheadlineMaxLength,
+                        )}
+                      </span>
+                    </div>
                   </div>
                 </div>
               ) : null}
 
+              {/* Field 3: Body */}
               {showBody ? (
                 <div className="flex flex-1 flex-col gap-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -417,7 +534,7 @@ export function ItemCopyAssetEditor({
                         value={body}
                         maxLength={bodyMaxLength}
                         placeholder={bodyPlaceholder}
-                        disabled={isBusy}
+                        disabled={isBusy || bodyDisabled}
                         className="h-10 bg-background/70 dark:bg-input/40"
                         onChange={(event) =>
                           onBodyChange?.(
@@ -432,95 +549,133 @@ export function ItemCopyAssetEditor({
                         value={body}
                         maxLength={bodyMaxLength}
                         placeholder={bodyPlaceholder}
-                        disabled={isBusy}
+                        disabled={isBusy || bodyDisabled}
                         className="min-h-24 flex-1 bg-background/70 dark:bg-input/40"
                         onChange={(event) => onBodyChange?.(event.target.value)}
                       />
                     )}
-                    <span
-                      className={cn(
-                        "self-end font-(family-name:--ap-font-number) text-[10px] tabular-nums",
-                        typeof bodyMaxLength === "number" &&
-                          body.length > bodyMaxLength
-                          ? "text-destructive"
-                          : "text-muted-foreground",
-                      )}
-                    >
-                      {formatCharCount(body.length, bodyMaxLength)}
-                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[10px] text-muted-foreground">
+                        {bodyMeta}
+                      </span>
+                      <span
+                        className={cn(
+                          "ml-auto font-(family-name:--ap-font-number) text-[10px] tabular-nums",
+                          typeof bodyMaxLength === "number" &&
+                            body.length > bodyMaxLength
+                            ? "text-destructive"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {formatCharCount(body.length, bodyMaxLength)}
+                      </span>
+                    </div>
                   </div>
                 </div>
               ) : null}
             </div>
           ) : null}
 
-          {/* Bottom Action Pair: inline feedback + [Save] [Reset icon button] */}
-          {onSave || onReset ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="min-w-0 flex-1">
-                {error ? (
-                  <p
-                    role="alert"
-                    className="flex items-center gap-1.5 text-xs text-destructive"
-                  >
-                    <AlertCircle
-                      className="size-3.5 shrink-0"
-                      aria-hidden="true"
+          {/* Bottom Action Bar: [Global toggle] + feedback ... [Save] [Reset icon button] */}
+          {showFooterBar ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/30 pt-3">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+                {showGlobalToggle ? (
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Label
+                      htmlFor={globalId}
+                      className="cursor-pointer font-(family-name:--ap-font-label) text-xs font-medium text-foreground"
+                    >
+                      {globalLabel}
+                    </Label>
+                    <Switch
+                      id={globalId}
+                      checked={isGlobal}
+                      disabled={isBusy || globalDisabled || !onGlobalChange}
+                      onCheckedChange={(checked) => onGlobalChange?.(checked)}
+                      aria-label={globalLabel}
                     />
-                    <span>{error}</span>
-                  </p>
-                ) : feedback ? (
-                  <p
-                    role="status"
-                    className={cn(
-                      "flex items-center gap-1.5 text-xs",
-                      feedback.kind === "error"
-                        ? "text-destructive"
-                        : "text-foreground",
-                    )}
-                  >
-                    {feedback.kind === "error" ? (
+                    {globalTooltip ? (
+                      <InfoTooltip
+                        label={`${globalLabel} info`}
+                        content={globalTooltip}
+                      />
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <div className="min-w-0 flex-1">
+                  {error ? (
+                    <p
+                      role="alert"
+                      className="flex items-center gap-1.5 text-xs text-destructive"
+                    >
                       <AlertCircle
                         className="size-3.5 shrink-0"
                         aria-hidden="true"
                       />
-                    ) : (
-                      <Check className="size-3.5 shrink-0" aria-hidden="true" />
-                    )}
-                    <span>{feedback.text}</span>
-                  </p>
-                ) : helperText ? (
-                  <p className="text-xs text-muted-foreground">{helperText}</p>
-                ) : null}
+                      <span>{error}</span>
+                    </p>
+                  ) : feedback ? (
+                    <p
+                      role="status"
+                      className={cn(
+                        "flex items-center gap-1.5 text-xs",
+                        feedback.kind === "error"
+                          ? "text-destructive"
+                          : "text-foreground",
+                      )}
+                    >
+                      {feedback.kind === "error" ? (
+                        <AlertCircle
+                          className="size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Check
+                          className="size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{feedback.text}</span>
+                    </p>
+                  ) : helperText ? (
+                    <p className="text-xs text-muted-foreground">
+                      {helperText}
+                    </p>
+                  ) : null}
+                </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
-                {onSave ? (
-                  <Button
-                    type="button"
-                    variant={dirty ? "default" : "outline"}
-                    size="sm"
-                    loading={saving}
-                    disabled={isSaveDisabled}
-                    onClick={onSave}
-                  >
-                    {saveLabel}
-                  </Button>
-                ) : null}
-                {onReset ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label={resetLabel}
-                    title={resetLabel}
-                    disabled={isResetDisabled}
-                    onClick={onReset}
-                  >
-                    <RotateCcw className="size-4" aria-hidden="true" />
-                  </Button>
-                ) : null}
-              </div>
+              {onSave || onReset ? (
+                <div className="flex shrink-0 items-center gap-2">
+                  {onSave ? (
+                    <Button
+                      type="button"
+                      variant={dirty ? "default" : "outline"}
+                      size="sm"
+                      loading={saving}
+                      disabled={isSaveDisabled}
+                      onClick={onSave}
+                    >
+                      {saveLabel}
+                    </Button>
+                  ) : null}
+                  {onReset ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={resetLabel}
+                      title={resetLabel}
+                      disabled={isResetDisabled}
+                      onClick={onReset}
+                    >
+                      <RotateCcw className="size-4" aria-hidden="true" />
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>

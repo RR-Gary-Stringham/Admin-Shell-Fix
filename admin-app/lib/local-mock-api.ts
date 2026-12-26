@@ -536,223 +536,488 @@ let siteSettingsWorking = {
 };
 
 let siteSettingsRevision = 1;
-const wordsmithPropertyOverrides = new Map<string, string>();
+const wordsmithPropertyOverrides = new Map<
+  string,
+  { text: string | null; iconId: string | null }
+>();
 
 const POLICY_LANGUAGE_DESCRIPTION =
   "Cancellation milestone and deposit payment labels displayed to guests during checkout.";
 const FEATURE_SECTION_DESCRIPTION =
   "Editorial arrival stories and headlines displayed on the property feature showcase.";
 
-// Exact defaults from docs/admin-blueprint v18 sys_app_copy table
+const wordsmithGroups: Array<{
+  id: string;
+  name: string;
+  description: string | null;
+  sort_order: number;
+}> = [
+  {
+    id: "feature-section",
+    name: "Feature Section",
+    description: FEATURE_SECTION_DESCRIPTION,
+    sort_order: 10,
+  },
+  {
+    id: "policy-language",
+    name: "Policy Language",
+    description: POLICY_LANGUAGE_DESCRIPTION,
+    sort_order: 20,
+  },
+  {
+    id: "general",
+    name: "General",
+    description: "General application copy.",
+    sort_order: 100,
+  },
+];
+
+// Exact defaults aligned with sys_app_copy_groups & sys_app_copy schema
 const wordsmithStore: Array<{
   id: string;
   key: string;
   copy_key: string;
+  group_id: string;
   group_name: string;
+  subgroup: string;
+  subgroup_description: string | null;
   portal_name: string;
   description: string | null;
+  content_slot: "headline" | "subheadline" | "body" | "icon";
+  value_type: "text" | "icon";
+  max_characters: number | null;
+  is_global: boolean;
+  sort_order: number;
   scope: string;
   default_text: string;
+  default_icon_path: string | null;
   custom_text: string | null;
+  icon_id: string | null;
   value: string;
 }> = [
   {
     id: "ws-ms-refundable-title",
     key: "policy_language.refundable_language",
     copy_key: "policy_language.refundable_language",
+    group_id: "policy-language",
     group_name: "Policy Language",
+    subgroup: "Refundable",
+    subgroup_description: "Displayed when a reservation can be cancelled for a full refund.",
     portal_name: "Refundable Language",
     description: POLICY_LANGUAGE_DESCRIPTION,
+    content_slot: "headline",
+    value_type: "text",
+    max_characters: 75,
+    is_global: false,
+    sort_order: 1,
     scope: "tenant",
     default_text: "Full refund",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Full refund",
   },
   {
     id: "ws-ms-refundable-sub",
     key: "policy_language.refundable_language_subtitle",
     copy_key: "policy_language.refundable_language_subtitle",
+    group_id: "policy-language",
     group_name: "Policy Language",
+    subgroup: "Refundable",
+    subgroup_description: "Displayed when a reservation can be cancelled for a full refund.",
     portal_name: "Refundable Language Subtitle",
     description: POLICY_LANGUAGE_DESCRIPTION,
+    content_slot: "subheadline",
+    value_type: "text",
+    max_characters: 75,
+    is_global: false,
+    sort_order: 2,
     scope: "tenant",
     default_text: "Cancel and get your deposit back",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Cancel and get your deposit back",
   },
   {
     id: "ws-ms-partial-title",
     key: "policy_language.partially_refundable_language",
     copy_key: "policy_language.partially_refundable_language",
+    group_id: "policy-language",
     group_name: "Policy Language",
+    subgroup: "Partially Refundable",
+    subgroup_description: "Displayed when a cancellation fee or kept deposit applies.",
     portal_name: "Partially Refundable Language",
     description: POLICY_LANGUAGE_DESCRIPTION,
+    content_slot: "headline",
+    value_type: "text",
+    max_characters: 75,
+    is_global: false,
+    sort_order: 3,
     scope: "tenant",
     default_text: "Deposit kept",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Deposit kept",
   },
   {
     id: "ws-ms-partial-sub",
     key: "policy_language.partially_refundable_language_subtitle",
     copy_key: "policy_language.partially_refundable_language_subtitle",
+    group_id: "policy-language",
     group_name: "Policy Language",
+    subgroup: "Partially Refundable",
+    subgroup_description: "Displayed when a cancellation fee or kept deposit applies.",
     portal_name: "Partially Refundable Language Subtitle",
     description: POLICY_LANGUAGE_DESCRIPTION,
+    content_slot: "subheadline",
+    value_type: "text",
+    max_characters: 75,
+    is_global: false,
+    sort_order: 4,
     scope: "tenant",
     default_text: "Cancellation fee applies",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Cancellation fee applies",
   },
   {
     id: "ws-ms-nonref-title",
     key: "policy_language.non_refundable_language",
     copy_key: "policy_language.non_refundable_language",
+    group_id: "policy-language",
     group_name: "Policy Language",
+    subgroup: "Non-Refundable",
+    subgroup_description: "Displayed once a stay is fully paid and non-refundable.",
     portal_name: "Non-Refundable Language",
     description: POLICY_LANGUAGE_DESCRIPTION,
+    content_slot: "headline",
+    value_type: "text",
+    max_characters: 75,
+    is_global: false,
+    sort_order: 5,
     scope: "tenant",
     default_text: "Nothing back",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Nothing back",
   },
   {
     id: "ws-ms-nonref-sub",
     key: "policy_language.non_refundable_language_subtitle",
     copy_key: "policy_language.non_refundable_language_subtitle",
+    group_id: "policy-language",
     group_name: "Policy Language",
+    subgroup: "Non-Refundable",
+    subgroup_description: "Displayed once a stay is fully paid and non-refundable.",
     portal_name: "Non-Refundable Language Subtitle",
     description: POLICY_LANGUAGE_DESCRIPTION,
+    content_slot: "subheadline",
+    value_type: "text",
+    max_characters: 75,
+    is_global: false,
+    sort_order: 6,
     scope: "tenant",
     default_text: "Stay is fully paid and locked",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Stay is fully paid and locked",
   },
   {
     id: "ws-deposit-booking-title",
     key: "policy_language.at_time_of_booking",
     copy_key: "policy_language.at_time_of_booking",
+    group_id: "policy-language",
     group_name: "Policy Language",
+    subgroup: "At Time of Booking",
+    subgroup_description: "Deposit label charged when the guest confirms their stay.",
     portal_name: "At Time of Booking",
     description: POLICY_LANGUAGE_DESCRIPTION,
+    content_slot: "headline",
+    value_type: "text",
+    max_characters: 75,
+    is_global: false,
+    sort_order: 7,
     scope: "tenant",
     default_text: "Due today",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Due today",
   },
   {
     id: "ws-deposit-booking-sub",
     key: "policy_language.at_time_of_booking_subtitle",
     copy_key: "policy_language.at_time_of_booking_subtitle",
+    group_id: "policy-language",
     group_name: "Policy Language",
+    subgroup: "At Time of Booking",
+    subgroup_description: "Deposit label charged when the guest confirms their stay.",
     portal_name: "At Time of Booking Subtitle",
     description: POLICY_LANGUAGE_DESCRIPTION,
+    content_slot: "subheadline",
+    value_type: "text",
+    max_characters: 75,
+    is_global: false,
+    sort_order: 8,
     scope: "tenant",
     default_text: "Amount charged once confirmed",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Amount charged once confirmed",
   },
   {
     id: "ws-deposit-next-title",
     key: "policy_language.next_due_date",
     copy_key: "policy_language.next_due_date",
+    group_id: "policy-language",
     group_name: "Policy Language",
+    subgroup: "Next Due Date",
+    subgroup_description: "Remaining balance label shown when a second payment applies.",
     portal_name: "Next Due Date",
     description: POLICY_LANGUAGE_DESCRIPTION,
+    content_slot: "headline",
+    value_type: "text",
+    max_characters: 75,
+    is_global: false,
+    sort_order: 9,
     scope: "tenant",
     default_text: "Final payment",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Final payment",
   },
   {
     id: "ws-deposit-next-sub",
     key: "policy_language.next_due_date_subtitle",
     copy_key: "policy_language.next_due_date_subtitle",
+    group_id: "policy-language",
     group_name: "Policy Language",
+    subgroup: "Next Due Date",
+    subgroup_description: "Remaining balance label shown when a second payment applies.",
     portal_name: "Next Due Date Subtitle",
     description: POLICY_LANGUAGE_DESCRIPTION,
+    content_slot: "subheadline",
+    value_type: "text",
+    max_characters: 75,
+    is_global: false,
+    sort_order: 10,
     scope: "tenant",
     default_text: "Remaining amount due",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Remaining amount due",
   },
   {
     id: "ws-feat-1-h",
     key: "feature_section.headline_1",
     copy_key: "feature_section.headline_1",
+    group_id: "feature-section",
     group_name: "Feature Section",
+    subgroup: "Feature Section 1",
+    subgroup_description: "First arrival story card on the property feature showcase.",
     portal_name: "Feature Headline 1",
     description: FEATURE_SECTION_DESCRIPTION,
+    content_slot: "headline",
+    value_type: "text",
+    max_characters: null,
+    is_global: false,
+    sort_order: 11,
     scope: "tenant",
     default_text: "Disappear for a While",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Disappear for a While",
   },
   {
     id: "ws-feat-1-p",
     key: "feature_section.paragraph_1",
     copy_key: "feature_section.paragraph_1",
+    group_id: "feature-section",
     group_name: "Feature Section",
+    subgroup: "Feature Section 1",
+    subgroup_description: "First arrival story card on the property feature showcase.",
     portal_name: "Feature Paragraph 1",
     description: FEATURE_SECTION_DESCRIPTION,
+    content_slot: "body",
+    value_type: "text",
+    max_characters: null,
+    is_global: false,
+    sort_order: 12,
     scope: "tenant",
     default_text:
       "Trade pavement for mountain air and the kind of quiet that makes you forget what day it is.",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value:
       "Trade pavement for mountain air and the kind of quiet that makes you forget what day it is.",
+  },
+  {
+    id: "ws-feat-1-i",
+    key: "feature_section.icon_1",
+    copy_key: "feature_section.icon_1",
+    group_id: "feature-section",
+    group_name: "Feature Section",
+    subgroup: "Feature Section 1",
+    subgroup_description: "First arrival story card on the property feature showcase.",
+    portal_name: "Feature Icon 1",
+    description: "Optional icon paired with Feature Section 1.",
+    content_slot: "icon",
+    value_type: "icon",
+    max_characters: null,
+    is_global: false,
+    sort_order: 13,
+    scope: "tenant",
+    default_text: "",
+    default_icon_path: null,
+    custom_text: null,
+    icon_id: null,
+    value: "",
   },
   {
     id: "ws-feat-2-h",
     key: "feature_section.headline_2",
     copy_key: "feature_section.headline_2",
+    group_id: "feature-section",
     group_name: "Feature Section",
+    subgroup: "Feature Section 2",
+    subgroup_description: "Second arrival story card on the property feature showcase.",
     portal_name: "Feature Headline 2",
     description: FEATURE_SECTION_DESCRIPTION,
+    content_slot: "headline",
+    value_type: "text",
+    max_characters: null,
+    is_global: false,
+    sort_order: 14,
     scope: "tenant",
     default_text: "Soak It All In",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Soak It All In",
   },
   {
     id: "ws-feat-2-p",
     key: "feature_section.paragraph_2",
     copy_key: "feature_section.paragraph_2",
+    group_id: "feature-section",
     group_name: "Feature Section",
+    subgroup: "Feature Section 2",
+    subgroup_description: "Second arrival story card on the property feature showcase.",
     portal_name: "Feature Paragraph 2",
     description: FEATURE_SECTION_DESCRIPTION,
+    content_slot: "body",
+    value_type: "text",
+    max_characters: null,
+    is_global: false,
+    sort_order: 15,
     scope: "tenant",
     default_text:
       "Sauna, outdoor hangs, long baths and plenty of ways to slow the whole operation down.",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value:
       "Sauna, outdoor hangs, long baths and plenty of ways to slow the whole operation down.",
+  },
+  {
+    id: "ws-feat-2-i",
+    key: "feature_section.icon_2",
+    copy_key: "feature_section.icon_2",
+    group_id: "feature-section",
+    group_name: "Feature Section",
+    subgroup: "Feature Section 2",
+    subgroup_description: "Second arrival story card on the property feature showcase.",
+    portal_name: "Feature Icon 2",
+    description: "Optional icon paired with Feature Section 2.",
+    content_slot: "icon",
+    value_type: "icon",
+    max_characters: null,
+    is_global: false,
+    sort_order: 16,
+    scope: "tenant",
+    default_text: "",
+    default_icon_path: null,
+    custom_text: null,
+    icon_id: null,
+    value: "",
   },
   {
     id: "ws-feat-3-h",
     key: "feature_section.headline_3",
     copy_key: "feature_section.headline_3",
+    group_id: "feature-section",
     group_name: "Feature Section",
+    subgroup: "Feature Section 3",
+    subgroup_description: "Third arrival story card on the property feature showcase.",
     portal_name: "Feature Headline 3",
     description: FEATURE_SECTION_DESCRIPTION,
+    content_slot: "headline",
+    value_type: "text",
+    max_characters: null,
+    is_global: false,
+    sort_order: 17,
     scope: "tenant",
     default_text: "Better Together",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value: "Better Together",
   },
   {
     id: "ws-feat-3-p",
     key: "feature_section.paragraph_3",
     copy_key: "feature_section.paragraph_3",
+    group_id: "feature-section",
     group_name: "Feature Section",
+    subgroup: "Feature Section 3",
+    subgroup_description: "Third arrival story card on the property feature showcase.",
     portal_name: "Feature Paragraph 3",
     description: FEATURE_SECTION_DESCRIPTION,
+    content_slot: "body",
+    value_type: "text",
+    max_characters: null,
+    is_global: false,
+    sort_order: 18,
     scope: "tenant",
     default_text:
       "Dinner, drinks, fireside nights and whatever happens next. Cowboy is made for gathering.",
+    default_icon_path: null,
     custom_text: null,
+    icon_id: null,
     value:
       "Dinner, drinks, fireside nights and whatever happens next. Cowboy is made for gathering.",
+  },
+  {
+    id: "ws-feat-3-i",
+    key: "feature_section.icon_3",
+    copy_key: "feature_section.icon_3",
+    group_id: "feature-section",
+    group_name: "Feature Section",
+    subgroup: "Feature Section 3",
+    subgroup_description: "Third arrival story card on the property feature showcase.",
+    portal_name: "Feature Icon 3",
+    description: "Optional icon paired with Feature Section 3.",
+    content_slot: "icon",
+    value_type: "icon",
+    max_characters: null,
+    is_global: false,
+    sort_order: 19,
+    scope: "tenant",
+    default_text: "",
+    default_icon_path: null,
+    custom_text: null,
+    icon_id: null,
+    value: "",
   },
 ];
 
@@ -2111,47 +2376,97 @@ export async function handleLocalMockApiRequest(
       : null;
     const selectedLocationId = matchedLoc ? matchedLoc.id : normalizedLoc;
 
-    const definitions = wordsmithStore.map((item, idx) => {
-      const tenantText = item.custom_text;
-      const propertyText = selectedLocationId
-        ? (wordsmithPropertyOverrides.get(
-            `${item.copy_key}::${selectedLocationId}`,
-          ) ?? null)
-        : null;
-      const effectiveText =
-        propertyText !== null
-          ? propertyText
-          : tenantText !== null
-            ? tenantText
-            : item.default_text;
-      const source: "system" | "tenant" | "property" =
-        propertyText !== null
-          ? "property"
-          : tenantText !== null
-            ? "tenant"
-            : "system";
-      return {
-        copyKey: item.copy_key,
-        groupName: item.group_name,
-        portalName: item.portal_name,
-        description: item.description,
-        valueType: "text" as const,
-        defaultText: item.default_text,
-        defaultIconPath: null,
-        isGlobal: false,
-        sortOrder: idx + 1,
-        tenantOverride:
-          tenantText !== null ? { text: tenantText, iconId: null } : null,
-        propertyOverride:
-          propertyText !== null ? { text: propertyText, iconId: null } : null,
-        effectiveText,
-        effectiveIconId: null,
-        effectiveIconPath: null,
-        source,
-      };
-    });
+    const groups = [...wordsmithGroups]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((g) => ({
+        id: g.id,
+        name: g.name,
+        description: g.description,
+        sortOrder: g.sort_order,
+      }));
+
+    const definitions = [...wordsmithStore]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((item) => {
+        const tenantText = item.custom_text;
+        const tenantIconId = item.icon_id;
+        const hasTenantOverride = tenantText !== null || tenantIconId !== null;
+
+        const propRow =
+          selectedLocationId && !item.is_global
+            ? (wordsmithPropertyOverrides.get(
+                `${item.copy_key}::${selectedLocationId}`,
+              ) ?? null)
+            : null;
+        const propText = propRow ? propRow.text : null;
+        const propIconId = propRow ? propRow.iconId : null;
+        const hasPropOverride = propText !== null || propIconId !== null;
+
+        const isIcon = item.value_type === "icon";
+        const effectiveText = isIcon
+          ? null
+          : propText !== null
+            ? propText
+            : tenantText !== null
+              ? tenantText
+              : item.default_text;
+
+        const effectiveIconId = isIcon
+          ? propIconId !== null
+            ? propIconId
+            : tenantIconId !== null
+              ? tenantIconId
+              : null
+          : null;
+
+        const effectiveIconPath = isIcon
+          ? effectiveIconId
+            ? `/api/icons/${encodeURIComponent(effectiveIconId)}.svg${selectedLocationId ? `?location=${encodeURIComponent(selectedLocationId)}` : ""}`
+            : item.default_icon_path
+          : null;
+
+        const source: "system" | "tenant" | "property" = isIcon
+          ? propIconId !== null
+            ? "property"
+            : tenantIconId !== null
+              ? "tenant"
+              : "system"
+          : propText !== null
+            ? "property"
+            : tenantText !== null
+              ? "tenant"
+              : "system";
+
+        return {
+          copyKey: item.copy_key,
+          groupId: item.group_id,
+          groupName: item.group_name,
+          subgroup: item.subgroup,
+          subgroupDescription: item.subgroup_description,
+          portalName: item.portal_name,
+          description: item.description,
+          contentSlot: item.content_slot,
+          valueType: item.value_type,
+          defaultText: item.default_text,
+          defaultIconPath: item.default_icon_path,
+          maxCharacters: item.max_characters,
+          isGlobal: item.is_global,
+          sortOrder: item.sort_order,
+          tenantOverride: hasTenantOverride
+            ? { text: tenantText, iconId: tenantIconId }
+            : null,
+          propertyOverride: hasPropOverride
+            ? { text: propText, iconId: propIconId }
+            : null,
+          effectiveText,
+          effectiveIconId,
+          effectiveIconPath,
+          source,
+        };
+      });
 
     return json({
+      groups,
       definitions,
       locations: LOCATIONS.map(({ id, name, slug }) => ({ id, name, slug })),
       selectedLocationId,
@@ -2169,29 +2484,66 @@ export async function handleLocalMockApiRequest(
     const inherit = body?.inherit === true;
     const rawLocationId =
       typeof body?.locationId === "string" ? body.locationId.trim() : "";
+
     if (scope === "property") {
+      if (target.is_global) {
+        return json({ error: "global_definition_no_property_override" }, 403);
+      }
       if (!rawLocationId) {
         return json({ error: "location_id_required" }, 400);
       }
       const overrideKey = `${copyKey}::${rawLocationId}`;
       if (inherit) {
         wordsmithPropertyOverrides.delete(overrideKey);
+      } else if (target.value_type === "icon") {
+        const iconId =
+          typeof body?.iconId === "string" ? body.iconId.trim() : "";
+        if (!iconId) {
+          return json({ error: "icon_id_required" }, 400);
+        }
+        wordsmithPropertyOverrides.set(overrideKey, { text: null, iconId });
       } else {
-        const text = typeof body?.text === "string" ? body.text : "";
-        const problem = validateAppCopyText(target.group_name, text);
+        if (typeof body?.text !== "string") {
+          return json({ error: "text_required" }, 400);
+        }
+        const text = body.text;
+        const problem = validateAppCopyText(
+          target.group_name,
+          text,
+          target.max_characters,
+        );
         if (problem) {
           return json({ error: problem }, 400);
         }
-        wordsmithPropertyOverrides.set(overrideKey, text);
+        wordsmithPropertyOverrides.set(overrideKey, { text, iconId: null });
       }
       return json({ ok: true, copyKey, scope, locationId: rawLocationId });
     }
+
     if (inherit) {
-      target.custom_text = null;
-      target.value = target.default_text;
+      if (target.value_type === "icon") {
+        target.icon_id = null;
+      } else {
+        target.custom_text = null;
+        target.value = target.default_text;
+      }
+    } else if (target.value_type === "icon") {
+      const iconId =
+        typeof body?.iconId === "string" ? body.iconId.trim() : "";
+      if (!iconId) {
+        return json({ error: "icon_id_required" }, 400);
+      }
+      target.icon_id = iconId;
     } else {
-      const text = typeof body?.text === "string" ? body.text : "";
-      const problem = validateAppCopyText(target.group_name, text);
+      if (typeof body?.text !== "string") {
+        return json({ error: "text_required" }, 400);
+      }
+      const text = body.text;
+      const problem = validateAppCopyText(
+        target.group_name,
+        text,
+        target.max_characters,
+      );
       if (problem) {
         return json({ error: problem }, 400);
       }

@@ -1316,6 +1316,197 @@ export async function handleD1PreviewRequest(
     });
   }
 
+  if (pathname === "/api/admin/app-copy") {
+    const [groupRows, defRows, locRows] = await Promise.all([
+      d1Select(
+        "SELECT id, name, description, sort_order FROM sys_app_copy_groups ORDER BY sort_order ASC, name ASC",
+      ),
+      d1Select(
+        "SELECT c.copy_key, c.group_id, g.name AS group_name, c.subgroup, c.subgroup_description, c.portal_name, c.description, c.content_slot, c.value_type, c.default_text, c.default_icon_path, c.max_characters, c.is_global, c.sort_order FROM sys_app_copy c LEFT JOIN sys_app_copy_groups g ON g.id = c.group_id ORDER BY c.sort_order ASC, c.copy_key ASC",
+      ),
+      TENANT_ID
+        ? d1Select(
+            "SELECT id, name, slug FROM locations WHERE tenant_id = ? ORDER BY name ASC",
+            [TENANT_ID],
+          )
+        : d1Select("SELECT id, name, slug FROM locations ORDER BY name ASC"),
+    ]);
+    if (!groupRows || !defRows) return null;
+
+    const locations = (locRows ?? []).map((row) => ({
+      id: str(row.id),
+      name: str(row.name),
+      slug: str(row.slug),
+    }));
+
+    const normalizedLoc =
+      locParam && locParam !== "all" && locParam !== "portfolio"
+        ? locParam
+        : null;
+    const matchedLoc = normalizedLoc
+      ? (locations.find(
+          (loc) => loc.id === normalizedLoc || loc.slug === normalizedLoc,
+        ) ?? null)
+      : null;
+    const selectedLocationId = matchedLoc ? matchedLoc.id : normalizedLoc;
+
+    const tenantRows = TENANT_ID
+      ? await d1Select(
+          "SELECT id, copy_key, custom_text, icon_id FROM app_copy WHERE tenant_id = ?",
+          [TENANT_ID],
+        )
+      : await d1Select(
+          "SELECT id, copy_key, custom_text, icon_id FROM app_copy",
+        );
+
+    const tenantByKey = new Map<
+      string,
+      { id: string; text: string | null; iconId: string | null }
+    >();
+    const copyIdToKey = new Map<string, string>();
+    for (const row of tenantRows ?? []) {
+      const copyKey = str(row.copy_key);
+      const id = str(row.id);
+      const text = typeof row.custom_text === "string" ? row.custom_text : null;
+      const iconId =
+        typeof row.icon_id === "string" && row.icon_id.length > 0
+          ? row.icon_id
+          : null;
+      if (copyKey) {
+        tenantByKey.set(copyKey, { id, text, iconId });
+        if (id) copyIdToKey.set(id, copyKey);
+      }
+    }
+
+    const propByKey = new Map<
+      string,
+      { text: string | null; iconId: string | null }
+    >();
+    if (selectedLocationId) {
+      const propRows = TENANT_ID
+        ? await d1Select(
+            "SELECT copy_id, custom_text, icon_id FROM app_copy_locations WHERE tenant_id = ? AND location_id = ?",
+            [TENANT_ID, selectedLocationId],
+          )
+        : await d1Select(
+            "SELECT copy_id, custom_text, icon_id FROM app_copy_locations WHERE location_id = ?",
+            [selectedLocationId],
+          );
+      for (const row of propRows ?? []) {
+        const copyKey = copyIdToKey.get(str(row.copy_id));
+        if (!copyKey) continue;
+        const text =
+          typeof row.custom_text === "string" ? row.custom_text : null;
+        const iconId =
+          typeof row.icon_id === "string" && row.icon_id.length > 0
+            ? row.icon_id
+            : null;
+        propByKey.set(copyKey, { text, iconId });
+      }
+    }
+
+    const groups = groupRows.map((g) => ({
+      id: str(g.id),
+      name: str(g.name),
+      description: optStr(g.description),
+      sortOrder: num(g.sort_order, 0),
+    }));
+
+    const definitions = defRows.map((row) => {
+      const copyKey = str(row.copy_key);
+      const isGlobal = boolFlag(row.is_global);
+      const isIcon = str(row.value_type) === "icon";
+      const defaultText =
+        typeof row.default_text === "string" ? row.default_text : "";
+      const defaultIconPath = optStr(row.default_icon_path);
+      const maxCharsRaw = row.max_characters;
+      const maxCharacters =
+        typeof maxCharsRaw === "number" && Number.isFinite(maxCharsRaw)
+          ? maxCharsRaw
+          : typeof maxCharsRaw === "string" && maxCharsRaw.trim() !== ""
+            ? Number.isFinite(Number(maxCharsRaw))
+              ? Number(maxCharsRaw)
+              : null
+            : null;
+
+      const tenantRec = tenantByKey.get(copyKey) ?? null;
+      const tenantText = tenantRec ? tenantRec.text : null;
+      const tenantIconId = tenantRec ? tenantRec.iconId : null;
+      const hasTenantOverride = tenantText !== null || tenantIconId !== null;
+
+      const propRec =
+        selectedLocationId && !isGlobal
+          ? (propByKey.get(copyKey) ?? null)
+          : null;
+      const propText = propRec ? propRec.text : null;
+      const propIconId = propRec ? propRec.iconId : null;
+      const hasPropOverride = propText !== null || propIconId !== null;
+
+      const effectiveText = isIcon
+        ? null
+        : propText !== null
+          ? propText
+          : tenantText !== null
+            ? tenantText
+            : defaultText;
+
+      const effectiveIconId = isIcon
+        ? propIconId !== null
+          ? propIconId
+          : tenantIconId !== null
+            ? tenantIconId
+            : null
+        : null;
+
+      const effectiveIconPath = isIcon
+        ? effectiveIconId
+          ? `/api/icons/${encodeURIComponent(effectiveIconId)}.svg${selectedLocationId ? `?location=${encodeURIComponent(selectedLocationId)}` : ""}`
+          : defaultIconPath
+        : null;
+
+      const source: "system" | "tenant" | "property" = isIcon
+        ? propIconId !== null
+          ? "property"
+          : tenantIconId !== null
+            ? "tenant"
+            : "system"
+        : propText !== null
+          ? "property"
+          : tenantText !== null
+            ? "tenant"
+            : "system";
+
+      return {
+        copyKey,
+        groupId: optStr(row.group_id),
+        groupName: str(row.group_name) || optStr(row.group_id) || "General",
+        subgroup: optStr(row.subgroup),
+        subgroupDescription: optStr(row.subgroup_description),
+        portalName: str(row.portal_name) || copyKey,
+        description: optStr(row.description),
+        contentSlot: optStr(row.content_slot),
+        valueType: isIcon ? ("icon" as const) : ("text" as const),
+        defaultText,
+        defaultIconPath,
+        maxCharacters,
+        isGlobal,
+        sortOrder: num(row.sort_order, 0),
+        tenantOverride: hasTenantOverride
+          ? { text: tenantText, iconId: tenantIconId }
+          : null,
+        propertyOverride: hasPropOverride
+          ? { text: propText, iconId: propIconId }
+          : null,
+        effectiveText,
+        effectiveIconId,
+        effectiveIconPath,
+        source,
+      };
+    });
+
+    return json({ groups, definitions, locations, selectedLocationId });
+  }
+
   if (pathname === "/api/admin/wordsmith") {
     const rows = await d1Select(
       "SELECT id, copy_key, group_name, portal_name, description, default_text, custom_text, updated_at FROM app_copy ORDER BY group_name ASC, copy_key ASC",
